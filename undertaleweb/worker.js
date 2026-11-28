@@ -2,6 +2,8 @@
 import createModule from "./butterscotch.mjs";
 
 let mod = null, keyDownPtr = 0, keyUpPtr = 0, keyCount = 0, pump = null;
+const keyEvents = new Map();
+let keyFrame = null;
 const post = (type, extra = {}) => postMessage({ type, ...extra });
 
 const TICK_MS = 8;
@@ -9,6 +11,25 @@ const MAX_LATENCY_S = 0.05;
 
 function stopPump() {
   if (pump !== null) { clearInterval(pump); pump = null; }
+}
+
+function flushKeyEvents() {
+  keyFrame = null;
+  const heap = mod.HEAPU8;
+  for (const [code, events] of keyEvents) {
+    // The runner clears each event after consuming it. Keep a quick tap's
+    // release out of the same frame as its press.
+    if (heap[keyDownPtr + code] || heap[keyUpPtr + code]) continue;
+    heap[(events.shift() ? keyDownPtr : keyUpPtr) + code] = 1;
+    if (!events.length) keyEvents.delete(code);
+  }
+  if (keyEvents.size) keyFrame = requestAnimationFrame(flushKeyEvents);
+}
+
+function clearKeyEvents() {
+  if (keyFrame !== null) cancelAnimationFrame(keyFrame);
+  keyFrame = null;
+  keyEvents.clear();
 }
 
 async function start(m) {
@@ -37,7 +58,7 @@ async function start(m) {
     noInitialRun: true,
     print: (t) => post("log", { text: "[GAME] " + t }),
     printErr: (t) => post("log", { text: "[GAME-ERR] " + t }),
-    onExit: () => { stopPump(); post("runnerExit"); },
+    onExit: () => { stopPump(); clearKeyEvents(); post("runnerExit"); },
     onAbort: (what) => post("error", { text: "WASM abort: " + what }),
   });
   post("log", { text: "[WASM] module ready" });
@@ -91,16 +112,19 @@ self.onmessage = async (e) => {
     if (m.type === "start") await start(m);
     else if (m.type === "key" && mod) {
       const code = m.code;
-      if (!(code > 0 && code < 256) || code >= keyCount) return;
-      // 0 on release: these arrays are latched by the runner, a constant 1 sticks the key down.
-      mod.HEAPU8[(m.down ? keyDownPtr : keyUpPtr) + code] = m.down ? 1 : 0;
+      if (!Number.isInteger(code) || code <= 0 || code >= 256 || code >= keyCount) return;
+      if (!keyEvents.has(code)) keyEvents.set(code, []);
+      keyEvents.get(code).push(m.down);
+      if (keyFrame === null) flushKeyEvents();
     }
     else if (m.type === "stop") {
       stopPump();
+      clearKeyEvents();
       if (mod) mod._stopRunner();
     }
   } catch (err) {
     stopPump();
+    clearKeyEvents();
     post("error", { text: String((err && err.stack) || err) });
   }
 };

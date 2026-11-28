@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-MWRcnACaAB3Eq4X9EQoCH7tVvuFGsOb5L/5Ny13FhQk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#11101a" />
   <title>Undertale Web Player</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script>
     window.coi = {
@@ -21,37 +21,62 @@
 </head>
 <body>
   <div id="app">
-    <!-- ==== Ekran startowy / upload ==== -->
     <section id="upload-screen" class="screen active">
-      <div class="notice">
-        <strong class="notice-title">Użyj własnych plików gry</strong>
-        <span class="notice-text">Wybierz folder instalacji Undertale, aby wczytać plik data.win i ścieżki dźwiękowe. Pliki są zapisywane tylko w tej przeglądarce.</span>
-      </div>
-
-      <div class="logo">
-        <h1 class="retro-title">UNDERTALE</h1>
-        <p class="retro-subtitle">WEB PLAYER</p>
-      </div>
-
-      <div id="drop-zone" class="drop-zone">
-        <p class="drop-text">Przeciągnij i upuść plik <strong>.zip</strong> lub <strong>data.win</strong></p>
-        <p class="drop-hint">lub</p>
-        <label for="file-input" class="retro-btn">WYBIERZ PLIK</label>
-        <input type="file" id="file-input" accept=".zip,.win,.ogg" multiple hidden />
-        <label for="folder-input" class="retro-btn secondary">WYBIERZ FOLDER</label>
-        <input type="file" id="folder-input" webkitdirectory multiple hidden />
-      </div>
-
-      <div id="file-list-container" class="file-list-container hidden">
-        <h3 class="retro-label">WGRANE PLIKI</h3>
-        <ul id="file-list" class="file-list"></ul>
-        <div class="action-row">
-          <button id="start-btn" class="retro-btn">URUCHOM GRĘ</button>
-          <button id="reset-btn" class="retro-btn danger">RESETUJ DANE</button>
+      <header class="launcher-header">
+        <a class="home-link" href="../"><span aria-hidden="true">←</span> Home</a>
+      </header>
+      <main class="launcher">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="retro-label hero-label">Web Player</p>
+            <h1>Undertale<span>.</span></h1>
+            <p>Play in your browser using your own Undertale installation. Your game files and saves stay on this device.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-outer"></div>
+            <div class="orbit orbit-inner"></div>
+            <div class="pixel-heart"></div>
+          </div>
         </div>
-      </div>
 
-      <div id="storage-status" class="storage-status"></div>
+        <section id="file-list-container" class="panel hidden" aria-labelledby="library-title">
+          <div class="panel-heading">
+            <h2 id="library-title">Your game</h2>
+            <div class="action-row">
+              <button class="retro-btn secondary" data-cheat-menu aria-controls="cheat-menu" aria-expanded="false" type="button">Cheats</button>
+              <button id="start-btn" class="retro-btn" type="button">Start game <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <details id="imported-files" class="library-details">
+            <summary>Imported files</summary>
+            <div id="storage-status" class="storage-status"></div>
+            <ul id="file-list" class="file-list"></ul>
+            <button id="reset-btn" class="retro-btn danger" type="button">Delete game files</button>
+          </details>
+        </section>
+
+        <div class="launcher-grid">
+          <section id="drop-zone" class="panel drop-zone" aria-labelledby="import-title">
+            <h2 id="import-title">Import game files</h2>
+            <p>Choose your installation folder, or drop a <code>.zip</code> or <code>data.win</code> here.</p>
+            <div class="action-row">
+              <label for="folder-input" class="retro-btn secondary">Choose folder</label>
+              <input type="file" id="folder-input" class="file-picker" webkitdirectory multiple />
+              <label for="file-input" class="retro-btn secondary">Choose file</label>
+              <input type="file" id="file-input" class="file-picker" accept=".zip,.win,.ogg" multiple />
+            </div>
+          </section>
+          <section class="panel save-panel" aria-labelledby="save-title">
+            <h2 id="save-title">Save management</h2>
+            <p>Start a new run while keeping ending history, or erase your entire save.</p>
+            <div class="action-row">
+              <button id="restart-run-btn" class="retro-btn secondary" type="button">Restart run (keep endings)</button>
+              <button id="reset-save-btn" class="retro-btn danger" type="button">Reset save</button>
+            </div>
+            <div id="reset-save-status" class="storage-status" role="status"></div>
+          </section>
+        </div>
+      </main>
     </section>
 
     <!-- ==== Ekran gry ==== -->
@@ -60,7 +85,10 @@
         <canvas id="game-canvas" width="640" height="480"></canvas>
       </div>
 
-      <button id="back-btn" class="retro-btn danger game-back" type="button">◀ POWRÓT</button>
+      <div class="game-back">
+        <button id="back-btn" class="retro-btn danger" type="button">◀ BACK</button>
+        <button class="retro-btn secondary" data-cheat-menu aria-controls="cheat-menu" aria-expanded="false" type="button">CHEATS</button>
+      </div>
 
       <!-- Sterowanie dotykowe -->
       <div id="touch-controls" class="touch-controls hidden">
@@ -80,14 +108,52 @@
       <!-- Diagnostyka -->
       <div id="log-panel" class="log-panel">
         <div class="log-header">
-          <span class="retro-label">DIAGNOSTYKA</span>
-          <button id="clear-log" class="log-clear" type="button" aria-label="Wyczyść logi">✕</button>
+          <span class="retro-label">DIAGNOSTICS</span>
+          <button id="clear-log" class="log-clear" type="button" aria-label="Clear logs">✕</button>
         </div>
-        <pre id="log-output" class="log-output" role="log" aria-live="polite" aria-label="Dziennik diagnostyczny"></pre>
+        <pre id="log-output" class="log-output" role="log" aria-live="polite" aria-label="Diagnostic log"></pre>
       </div>
     </section>
   </div>
 
+  <section id="cheat-menu" class="cheat-menu" aria-labelledby="cheat-title" hidden>
+    <h2 id="cheat-title">Cheats</h2>
+    <p>Return to the launcher to edit your last SAVE. Teleports keep your story flags, and some rooms cannot be loaded directly.</p>
+    <label><input id="cheat-auto-heal" type="checkbox"> God Mode (refills HP in battle)</label>
+    <form id="cheat-teleport">
+      <label>Room ID <input name="room" type="number" min="4" max="999" list="cheat-rooms" required></label>
+      <datalist id="cheat-rooms"><option value="6">Ruins Entrance</option><option value="46">Snowdin</option><option value="231">Last Corridor</option></datalist>
+      <button class="retro-btn">SAVE TELEPORT</button>
+    </form>
+    <details><summary>Level &amp; stats</summary>
+      <form id="cheat-stats" class="cheat-fields">
+        <label>LV <input name="1" type="number" min="1" max="20"></label>
+        <label>HP <input name="2" type="number" min="1" max="999"></label>
+        <label>AT <input name="4" type="number" min="0" max="999"></label>
+        <label>DF <input name="6" type="number" min="0" max="999"></label>
+        <label>EXP <input name="9" type="number" min="0" max="99999"></label>
+        <label>G <input name="10" type="number" min="0" max="99999"></label>
+        <button class="retro-btn">SAVE STATS</button>
+      </form>
+      <button id="cheat-level" class="retro-btn" type="button">LV 20 and 99 HP</button>
+    </details>
+    <details><summary>Inventory</summary>
+      <form id="cheat-inventory" class="cheat-fields">
+        <label>Weapon ID <input name="28" type="number" min="0" max="64"></label>
+        <label>Armor ID <input name="29" type="number" min="0" max="64"></label>
+        <button class="retro-btn">SAVE INVENTORY</button>
+      </form>
+      <button id="cheat-items" class="retro-btn" type="button">Sans loadout</button>
+    </details>
+    <details class="cheat-advanced">
+      <summary>Advanced</summary>
+      <label><input id="cheat-debug" type="checkbox"> Enable debug on next launch (Windows 1.08)</label>
+      <button id="cheat-heal" class="retro-btn" type="button">Refill battle HP (999)</button>
+      <button id="cheat-unlock" class="retro-btn" type="button" title="Use only if movement stays locked after a cutscene">Unlock movement (F10)</button>
+    </details>
+    <p id="cheat-status" role="status"></p>
+    <button id="cheat-close" class="retro-btn secondary" type="button">CLOSE</button>
+  </section>
   <script type="module" src="app.js"></script>
 </body>
 </html>

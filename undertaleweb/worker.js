@@ -4,6 +4,7 @@ import createModule from "./butterscotch.mjs";
 let mod = null, keyDownPtr = 0, keyUpPtr = 0, keyCount = 0, pump = null;
 const keyEvents = new Map();
 let keyFrame = null;
+let inBattle = false;
 const post = (type, extra = {}) => postMessage({ type, ...extra });
 
 const TICK_MS = 8;
@@ -56,7 +57,14 @@ async function start(m) {
   mod = await createModule({
     canvas: canvasShim,
     noInitialRun: true,
-    print: (t) => post("log", { text: "[GAME] " + t }),
+    print: (t) => {
+      const room = /^Runner: Room loaded: (\w+)/.exec(t)?.[1];
+      if (room) {
+        inBattle = ["room_battle", "room_fastbattle", "room_storybattle", "room_floweybattle"].includes(room);
+        if (!inBattle) keyEvents.delete(46);
+      }
+      post("log", { text: "[GAME] " + t });
+    },
     printErr: (t) => post("log", { text: "[GAME-ERR] " + t }),
     onExit: () => { stopPump(); clearKeyEvents(); post("runnerExit"); },
     onAbort: (what) => post("error", { text: "WASM abort: " + what }),
@@ -85,7 +93,7 @@ function startAudioPump(sab, frames, sampleRate) {
   const chunk = Math.max(64, Math.min(1024, Math.round((sampleRate * TICK_MS) / 1000)));
   const maxFill = Math.min(frames - 1, Math.round(sampleRate * MAX_LATENCY_S));
   const pcmPtr = mod._malloc(chunk * 2 * 4);
-  if (!pcmPtr) { post("error", { text: "Nie udało się zaalokować bufora audio." }); return; }
+  if (!pcmPtr) { post("error", { text: "Could not allocate the audio buffer." }); return; }
 
   pump = setInterval(() => {
     let n = chunk;
@@ -110,6 +118,10 @@ self.onmessage = async (e) => {
   const m = e.data;
   try {
     if (m.type === "start") await start(m);
+    else if (m.type === "cheat-heal" && inBattle && mod && keyCount > 46 && !keyEvents.has(46)) {
+      keyEvents.set(46, [true, false]);
+      if (keyFrame === null) flushKeyEvents();
+    }
     else if (m.type === "key" && mod) {
       const code = m.code;
       if (!Number.isInteger(code) || code <= 0 || code >= 256 || code >= keyCount) return;

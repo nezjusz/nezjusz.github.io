@@ -1,7 +1,7 @@
 /**
  * Undertale Web Player
  * ====================
- * - Upload plików (zip / folder / data.win / .ogg)
+ * - File import (zip / folder / data.win / .ogg)
  * - IndexedDB persistence
  * - OPFS mount + WASM runner (Butterscotch)
  * - Sterowanie dotykowe
@@ -24,7 +24,7 @@ let gameRunning = false;
 let worker = null, audioCtx = null, audioNode = null;
 
 /* ============================================================
-   1. DIAGNOSTYKA – przechwytywanie logów
+   1. DIAGNOSTYKA – log capture
    ============================================================ */
 
 const logOutput = document.getElementById("log-output");
@@ -96,7 +96,7 @@ function guarded(fn) {
   return (...args) => {
     Promise.resolve()
       .then(() => fn(...args))
-      .catch((err) => screenLog("[ERR] Nieobsłużony błąd:", err));
+      .catch((err) => screenLog("[ERR] Unhandled error:", err));
   };
 }
 
@@ -126,7 +126,7 @@ function openDB() {
       resolve(db);
     };
     request.onerror = () => { dbPromise = null; reject(request.error); };
-    request.onblocked = () => screenLog("[WRN] IndexedDB zablokowany przez inną kartę.");
+    request.onblocked = () => screenLog("[WRN] IndexedDB is blocked by another tab.");
   });
   return dbPromise;
 }
@@ -211,10 +211,10 @@ async function importGameFiles(files) {
   async function add(name, getBlob) {
     const key = name.toLowerCase();
     if (seen.has(key)) return;
-    if (accepted.length >= MAX_GAME_FILES) throw new Error("Za dużo plików gry.");
+    if (accepted.length >= MAX_GAME_FILES) throw new Error("Too many game files.");
     const limit = Math.min(MAX_GAME_ENTRY_BYTES, remainingBytes);
     const data = await getBlob(limit);
-    if (data.size > limit) throw new Error("Przekroczono limit rozmiaru importu.");
+    if (data.size > limit) throw new Error("Import size limit exceeded.");
     remainingBytes -= data.size;
     seen.add(key);
     accepted.push({ name: canonName(name), data });
@@ -222,7 +222,7 @@ async function importGameFiles(files) {
 
   const input = Array.from(files);
   if (input.length > MAX_GAME_FILES || input.reduce((total, file) => total + file.size, 0) > MAX_GAME_IMPORT_BYTES) {
-    throw new Error("Za dużo danych w jednym imporcie.");
+    throw new Error("Too much data in one import.");
   }
   for (const file of input) {
     const name = normalizeGameFileName(file.name);
@@ -247,12 +247,12 @@ async function importGameFiles(files) {
   }
 
   if (accepted.length === 0) {
-    screenLog("[WRN] Nie znaleziono akceptowalnych plików (data.win / .ogg).");
+    screenLog("[WRN] No supported files found (data.win / .ogg).");
     return;
   }
 
   await saveImportedFiles(accepted);
-  for (const { name } of accepted) screenLog(`[OK] Zapisano: ${name}`);
+  for (const { name } of accepted) screenLog(`[OK] Saved: ${name}`);
   await refreshFileList();
 }
 
@@ -268,7 +268,7 @@ async function refreshFileList() {
   try {
     files = await getAllFilesFromDB();
   } catch (err) {
-    screenLog("[ERR] Nie udało się odczytać IndexedDB:", err);
+    screenLog("[ERR] Could not read IndexedDB:", err);
     return;
   }
 
@@ -294,9 +294,9 @@ async function refreshFileList() {
       const est = await navigator.storage.estimate();
       const usedMB = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
       const quotaMB = ((est.quota || 0) / (1024 * 1024)).toFixed(0);
-      storageStatus.textContent = `Pamięć: ${usedMB} MB / ${quotaMB} MB`;
+      storageStatus.textContent = `Storage: ${usedMB} MB / ${quotaMB} MB`;
     } catch {
-      storageStatus.textContent = "Pamięć: nieznana";
+      storageStatus.textContent = "Storage: unknown";
     }
   }
 }
@@ -343,9 +343,49 @@ document.getElementById("reset-btn").addEventListener("click", guarded(async () 
   if (importingGame || gameRunning) return;
   await clearDB();
   await clearGameOPFS();
-  screenLog("[OK] Wyczyszczono IndexedDB i OPFS.");
+  screenLog("[OK] Cleared IndexedDB and OPFS.");
   await refreshFileList();
 }));
+
+const resetSaveButton = document.getElementById("reset-save-btn");
+const restartRunButton = document.getElementById("restart-run-btn");
+const resetSaveStatus = document.getElementById("reset-save-status");
+
+async function resetSave({ confirmation, remove, success }) {
+  if (gameRunning || editingSave) return;
+  if (!window.confirm(confirmation)) return;
+
+  editingSave = true;
+  resetSaveButton.disabled = restartRunButton.disabled = true;
+  resetSaveStatus.textContent = "Resetting save…";
+  updateCheatMenu();
+  try {
+    await workerStopped;
+    await remove();
+    cheatStatus.textContent = "";
+    resetSaveStatus.textContent = success;
+  } catch (error) {
+    resetSaveStatus.textContent = error.name === "NotFoundError"
+      ? "There is no local Undertale save to reset."
+      : `Could not reset the save: ${error.message}`;
+  } finally {
+    editingSave = false;
+    resetSaveButton.disabled = restartRunButton.disabled = false;
+    updateCheatMenu();
+  }
+}
+
+resetSaveButton.addEventListener("click", guarded(() => resetSave({
+  confirmation: "Delete your Undertale save, ending flags, and local save backups? Your imported game files will be kept.",
+  remove: () => removeOPFS(SAVES_SUBDIR),
+  success: "Save reset. Select Start Game to begin again."
+})));
+
+restartRunButton.addEventListener("click", guarded(() => resetSave({
+  confirmation: "Delete the current save and autosave, and keep ending history? If Genocide left the world erased, the black screen can persist. Reset Save clears that state.",
+  remove: clearRunSave,
+  success: "Run reset. Ending history was kept. Select Start Game to begin again."
+})));
 
 /* ============================================================
    4. OPFS + WORKER – uruchomienie gry
@@ -373,29 +413,56 @@ async function removeOPFS(parts) {
   await dir.removeEntry(parts[parts.length - 1], { recursive: true });
 }
 
-/** RESETUJ DANE must drop the mounted copy too, or the old game keeps running. */
+async function clearRunSave() {
+  const root = await navigator.storage.getDirectory();
+  const saves = await root.getDirectoryHandle(SAVES_SUBDIR[0]);
+  const folder = await saves.getDirectoryHandle(SAVES_SUBDIR[1]);
+  // Keep file8, undertale.ini and system_information_* for cross-run history.
+  for (const name of ["file0", "file9"]) {
+    try {
+      await folder.removeEntry(name);
+    } catch (error) {
+      if (error.name !== "NotFoundError") throw error;
+    }
+  }
+}
+
+/** Deleting game files also removes the mounted copy. */
 async function clearGameOPFS() {
   if (!navigator.storage?.getDirectory) return;
   try {
     await removeOPFS(GAME_SUBDIR);
-    screenLog("[OPFS] Usunięto katalog gry.");
+    screenLog("[OPFS] Removed the game directory.");
   } catch (err) {
-    if (err && err.name !== "NotFoundError") screenLog("[ERR] Nie udało się wyczyścić OPFS:", err);
+    if (err && err.name !== "NotFoundError") screenLog("[ERR] Could not clear OPFS:", err);
   }
 }
 
-async function copyFilesToOPFS() {
+async function debugGameData(data) {
+  // Undertale Windows 1.08, verified against the bytes around the debug flag.
+  const offset = 0x7748c4;
+  const signature = [0x5c,0xa6,0x44,0,0,0,5,0x9e,0,0,0x0f,0x84,0xfb,0xff,0x25,0x45];
+  const bytes = new Uint8Array(await data.slice(offset - 8, offset + 8).arrayBuffer());
+  if (bytes.length !== signature.length ||
+      signature.some((byte, index) => byte !== bytes[index] && !(index === 8 && bytes[index] === 1))) {
+    throw new Error("Debug mode requires a supported Undertale Windows 1.08 data.win.");
+  }
+  return new Blob([data.slice(0, offset), new Uint8Array([1]), data.slice(offset + 1)]);
+}
+
+async function copyFilesToOPFS(enableDebug) {
   const files = await getAllFilesFromDB();
-  if (!files.some((f) => f.name === "data.win")) throw new Error("Brak data.win w wgranych plikach.");
+  if (!files.some((f) => f.name === "data.win")) throw new Error("Missing data.win in the imported files.");
   const root = await navigator.storage.getDirectory();
   const gameDir = await dirAt(root, GAME_SUBDIR);
   await dirAt(root, SAVES_SUBDIR); // never wiped, so saves survive restarts
   for (const f of files) {
     // Always overwrite: a size match does not prove the content is the same data.win.
+    const data = enableDebug && f.name === "data.win" ? await debugGameData(f.data) : f.data;
     const w = await (await gameDir.getFileHandle(f.name, { create: true })).createWritable();
-    await w.write(f.data);
+    await w.write(data);
     await w.close();
-    screenLog(`[OPFS] Skopiowano: ${f.name}`);
+    screenLog(`[OPFS] Copied: ${f.name}`);
   }
 }
 
@@ -413,7 +480,7 @@ async function setupAudio() {
     await audioCtx.resume();
     return sab;
   } catch (err) {
-    screenLog("[WRN] Audio wyłączone:", err);
+    screenLog("[WRN] Audio disabled:", err);
     if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; audioNode = null; }
     return null;
   }
@@ -437,18 +504,22 @@ function resetCanvas() {
 }
 
 function showUpload() {
+  document.getElementById("imported-files").open = false;
   document.getElementById("game-screen").classList.remove("active");
   document.getElementById("upload-screen").classList.add("active");
 }
 
 function endGame() {
+  closeCheatMenu();
+  debugActive = false;
+  stopAutoHeal();
   const dying = worker;
   worker = null;
   if (dying) {
     dying.onmessage = null;
     dying.onerror = null;
     try { dying.postMessage({ type: "stop" }); } catch {}
-    setTimeout(() => dying.terminate(), 50);
+    workerStopped = new Promise(resolve => setTimeout(() => { dying.terminate(); resolve(); }, 50));
   }
   stopAudio();
   releaseAllKeys();
@@ -459,15 +530,18 @@ function endGame() {
 }
 
 async function startGame() {
-  if (gameRunning || importingGame) return;
+  if (gameRunning || importingGame || editingSave) return;
+  const enableDebug = debugToggle.checked;
   gameRunning = true;
   try {
+    closeCheatMenu();
+    await workerStopped;
     if (!window.crossOriginIsolated || typeof SharedArrayBuffer === "undefined")
-      throw new Error("Strona nie jest cross-origin isolated (brak SharedArrayBuffer). Odśwież stronę – service worker musi się najpierw zarejestrować.");
-    if (!navigator.storage?.getDirectory) throw new Error("Ta przeglądarka nie wspiera OPFS.");
+      throw new Error("Cross-origin isolation is unavailable. Reload after the service worker registers.");
+    if (!navigator.storage?.getDirectory) throw new Error("This browser does not support OPFS.");
 
-    screenLog("[START] Kopiowanie plików do OPFS...");
-    await copyFilesToOPFS();
+    screenLog("[START] Copying files to OPFS...");
+    await copyFilesToOPFS(enableDebug);
 
     document.getElementById("upload-screen").classList.remove("active");
     document.getElementById("game-screen").classList.add("active");
@@ -482,7 +556,7 @@ async function startGame() {
     const session = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     worker = session;
     session.onerror = (e) => {
-      screenLog("[ERR] Worker:", `${e.message || "nieznany błąd"} (${e.filename}:${e.lineno})`);
+      screenLog("[ERR] Worker:", `${e.message || "unknown error"} (${e.filename}:${e.lineno})`);
       endGame();
     };
     session.onmessage = (e) => {
@@ -493,12 +567,14 @@ async function startGame() {
         setTimeout(() => { if (worker === session) endGame(); }, 4000);
       }
       else if (m.type === "started") {
-        screenLog("[START] Runner uruchomiony. F4 = pełny ekran, F9 = logi.");
+        debugActive = enableDebug;
+        updateCheatMenu();
+        screenLog("[START] Runner started. F4: fullscreen. F9: logs.");
         setTimeout(() => {
           if (worker === session) document.getElementById("log-panel").classList.add("collapsed");
         }, 5000);
       }
-      else if (m.type === "runnerExit") { screenLog("[STOP] Runner zakończył sesję."); endGame(); }
+      else if (m.type === "runnerExit") { screenLog("[STOP] The runner ended the session."); endGame(); }
     };
     session.postMessage({
       type: "start", canvas: offscreen, gamePath: GAME_PATH, savesPath: SAVES_PATH,
@@ -506,13 +582,171 @@ async function startGame() {
       audioSab, ringFrames: RING_FRAMES,
     }, [offscreen]);
   } catch (err) {
-    screenLog("[ERR] Błąd uruchamiania gry:", err);
+    screenLog("[ERR] Game startup failed:", err);
     endGame();
   }
 }
 
 document.getElementById("start-btn").addEventListener("click", startGame);
 document.getElementById("back-btn").addEventListener("click", endGame);
+
+const cheatMenu = document.getElementById("cheat-menu");
+const cheatStatus = document.getElementById("cheat-status");
+const debugToggle = document.getElementById("cheat-debug");
+const healButton = document.getElementById("cheat-heal");
+const unlockButton = document.getElementById("cheat-unlock");
+const autoHealButton = document.getElementById("cheat-auto-heal");
+const levelButton = document.getElementById("cheat-level");
+const itemsButton = document.getElementById("cheat-items");
+const saveForms = ["stats", "inventory", "teleport"].map(name => document.getElementById("cheat-" + name));
+const inventoryForm = saveForms[1];
+for (let index = 0; index < 8; index++) {
+  const label = document.createElement("label");
+  label.textContent = "Slot " + (index + 1) + " (ID) ";
+  const field = document.createElement("input");
+  Object.assign(field, {type:"number", name:String(12 + index * 2), min:"0", max:"64"});
+  label.append(field);
+  inventoryForm.insertBefore(label, inventoryForm.querySelector("button"));
+}
+let debugActive = false, editingSave = false, autoHeal = null, workerStopped = Promise.resolve();
+
+function updateCheatMenu() {
+  levelButton.disabled = itemsButton.disabled = gameRunning || editingSave;
+  for (const form of saveForms) {
+    for (const field of form.elements) field.disabled = gameRunning || editingSave;
+  }
+  healButton.disabled = autoHealButton.disabled = !debugActive;
+  unlockButton.disabled = !debugActive;
+  autoHealButton.checked = autoHeal !== null;
+}
+
+async function readCheatSave() {
+  await workerStopped;
+  const folder = await dirAt(await navigator.storage.getDirectory(), SAVES_SUBDIR);
+  const handle = await folder.getFileHandle("file0");
+  const original = await (await handle.getFile()).text();
+  const rows = original.split(/\r?\n/);
+  if (rows.length < 549 || !/^\d+(?:\.0+)?$/.test(rows[1]) || !/^\d+(?:\.0+)?$/.test(rows[547])) {
+    throw new Error("Unexpected save format.");
+  }
+  return { folder, handle, original, rows };
+}
+
+async function populateCheatFields() {
+  try {
+    const { rows } = await readCheatSave();
+    if (gameRunning || cheatMenu.hidden) return;
+    for (const form of saveForms) {
+      for (const field of form.querySelectorAll("input")) {
+        if (field !== document.activeElement) field.value = Number(rows[field.name === "room" ? 547 : Number(field.name)]);
+      }
+    }
+  } catch (error) {
+    if (!cheatMenu.hidden) cheatStatus.textContent = error.name === "NotFoundError"
+      ? "Save at an in-game SAVE point first." : error.message;
+  }
+}
+
+function healBattle() {
+  if (!debugActive || !worker) return;
+  worker.postMessage({ type: "cheat-heal" });
+}
+
+function stopAutoHeal() {
+  clearInterval(autoHeal);
+  autoHeal = null;
+  updateCheatMenu();
+}
+
+async function editCheatSave(edit) {
+  if (gameRunning || importingGame || editingSave) return;
+  editingSave = true;
+  updateCheatMenu();
+  try {
+    const { folder, handle, original, rows } = await readCheatSave();
+    edit(rows);
+    const backup = await folder.getFileHandle("file0-before-cheat-" + Date.now(), { create: true });
+    const copy = await backup.createWritable();
+    await copy.write(original);
+    await copy.close();
+    const writer = await handle.createWritable();
+    await writer.write(rows.join(original.includes("\r\n") ? "\r\n" : "\n"));
+    await writer.close();
+    await populateCheatFields();
+    cheatStatus.textContent = "Save updated. Start the game and choose Continue. A backup was kept.";
+  } catch (error) {
+    cheatStatus.textContent = error.name === "NotFoundError" ? "Save at an in-game SAVE point first." : error.message;
+  } finally {
+    editingSave = false;
+    updateCheatMenu();
+  }
+}
+
+document.querySelectorAll("[data-cheat-menu]").forEach(button => button.addEventListener("click", () => {
+  if (!cheatMenu.hidden) { closeCheatMenu(); return; }
+  releaseAllKeys();
+  cheatStatus.textContent = "";
+  updateCheatMenu();
+  cheatMenu.hidden = false;
+  if (!gameRunning) populateCheatFields();
+  document.querySelectorAll("[data-cheat-menu]").forEach(control => control.setAttribute("aria-expanded", "true"));
+}));
+function closeCheatMenu() {
+  cheatMenu.hidden = true;
+  document.querySelectorAll("[data-cheat-menu]").forEach(control => control.setAttribute("aria-expanded", "false"));
+  if (gameRunning && document.activeElement?.matches("[data-cheat-menu], #cheat-menu *")) {
+    document.activeElement.blur();
+  }
+}
+document.getElementById("cheat-close").addEventListener("click", closeCheatMenu);
+healButton.addEventListener("click", healBattle);
+unlockButton.addEventListener("click", () => {
+  if (!debugActive || !worker) return;
+  worker.postMessage({ type: "key", code: 121, down: true });
+  worker.postMessage({ type: "key", code: 121, down: false });
+  closeCheatMenu();
+});
+autoHealButton.addEventListener("change", () => {
+  if (!autoHealButton.checked) stopAutoHeal();
+  else {
+    healBattle();
+    autoHeal = setInterval(healBattle, 300);
+    updateCheatMenu();
+  }
+});
+for (const form of saveForms) {
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const values = [...new FormData(form)].filter(([, value]) => value !== "");
+    if (!values.length) return;
+    editCheatSave(rows => {
+      for (const [field, value] of values) rows[field === "room" ? 547 : Number(field)] = String(Number(value));
+      if (form === inventoryForm) {
+        const attack = {3:0,13:3,14:5,25:7,45:2,47:10,49:12,51:15,52:99};
+        const defense = {4:0,12:3,15:7,24:10,44:6,46:11,48:12,50:15,53:99,64:20};
+        if (values.some(([field]) => field === "28" || field === "29")) {
+          if (!(rows[28] in attack) || !(rows[29] in defense)) throw new Error("Invalid weapon or armor ID.");
+          rows[5] = String(attack[rows[28]] + (rows[29] === "64" ? 10 : rows[29] === "48" ? 5 : 0));
+          rows[7] = String(defense[rows[29]]);
+        }
+      }
+    });
+  });
+}
+levelButton.addEventListener("click", () => editCheatSave(rows => {
+  rows[1] = "20";
+  rows[2] = "99";
+  rows[9] = "99999";
+}));
+itemsButton.addEventListener("click", () => editCheatSave(rows => {
+  rows[5] = "10";
+  rows[7] = "6";
+  rows[28] = "47"; // Burnt Pan
+  rows[29] = "44"; // Cloudy Glasses
+  [11, 36, 61, 43, 43, 41, 52, 53].forEach((item, index) => {
+    rows[12 + index * 2] = String(item);
+  });
+}));
 
 /* ============================================================
    5. KLAWIATURA + STEROWANIE DOTYKOWE
@@ -550,6 +784,10 @@ function isUIFocused() {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (!cheatMenu.hidden) {
+    if (e.key === "Escape") { e.preventDefault(); closeCheatMenu(); }
+    return;
+  }
   if (!gameRunning) return;
   if (e.keyCode === 115) { e.preventDefault(); if (!e.repeat) toggleFullscreen(); return; } // F4
   if (e.keyCode === 120) { e.preventDefault(); if (!e.repeat) document.getElementById("log-panel").classList.toggle("collapsed"); return; } // F9
@@ -604,57 +842,57 @@ async function init() {
   screenLog(`[CONFIG] DB: ${CONFIG.DB_NAME}`);
 
   // Check browser capabilities
-  screenLog("[CHECK] Sprawdzanie możliwości przeglądarki...");
+  screenLog("[CHECK] Checking browser support...");
 
   // OPFS
   if (navigator.storage && navigator.storage.getDirectory) {
-    screenLog("[OK] ✓ OPFS (Origin Private File System) dostępne");
+    screenLog("[OK] ✓ OPFS (Origin Private File System) available");
   } else {
-    screenLog("[WRN] ⚠ OPFS niedostępne");
+    screenLog("[WRN] ⚠ OPFS unavailable");
   }
 
   // WebGL
   const testCanvas = document.createElement("canvas");
   const hasWebGL = testCanvas.getContext("webgl") || testCanvas.getContext("webgl2");
   if (hasWebGL) {
-    screenLog("[OK] ✓ WebGL dostępne");
+    screenLog("[OK] ✓ WebGL available");
   } else {
-    screenLog("[ERR] ✗ WebGL niedostępne!");
+    screenLog("[ERR] ✗ WebGL unavailable!");
   }
 
-  screenLog(typeof OffscreenCanvas !== "undefined" ? "[OK] ✓ OffscreenCanvas" : "[ERR] ✗ Brak OffscreenCanvas!");
+  screenLog(typeof OffscreenCanvas !== "undefined" ? "[OK] ✓ OffscreenCanvas" : "[ERR] ✗ OffscreenCanvas unavailable.");
 
   // WebAssembly
   if (typeof WebAssembly === "object" && typeof WebAssembly.validate === "function") {
     screenLog("[OK] ✓ WebAssembly wspierane");
   } else {
-    screenLog("[ERR] ✗ WebAssembly NIE jest wspierane!");
+    screenLog("[ERR] ✗ WebAssembly is unavailable.");
   }
 
   // Cross-Origin Isolation
   if (window.crossOriginIsolated) {
-    screenLog("[OK] ✓ Cross-Origin Isolation aktywne");
+    screenLog("[OK] ✓ Cross-origin isolation active");
   } else {
-    screenLog("[WRN] ⚠ Cross-Origin Isolation nieaktywne");
+    screenLog("[WRN] ⚠ Cross-origin isolation inactive");
   }
 
   // SharedArrayBuffer
   if (typeof SharedArrayBuffer !== "undefined") {
-    screenLog("[OK] ✓ SharedArrayBuffer dostępne");
+    screenLog("[OK] ✓ SharedArrayBuffer available");
   } else {
-    screenLog("[WRN] ⚠ SharedArrayBuffer niedostępne");
+    screenLog("[WRN] ⚠ SharedArrayBuffer unavailable");
   }
 
-  screenLog("[INIT] Ładowanie plików z IndexedDB...");
+  screenLog("[INIT] Loading files from IndexedDB...");
   await refreshFileList();
 
   initTouchControls();
   initMouseControls();
 
-  screenLog("[READY] ✓ UNDERTALE Web Player gotowy!");
-  screenLog("[INFO] 1. Wgraj plik gry (data.win)");
-  screenLog("[INFO] 2. Kliknij 'URUCHOM GRĘ'");
-  screenLog("[INFO] 3. Obserwuj logi poniżej");
+  screenLog("[READY] ✓ Undertale Web Player is ready.");
+  screenLog("[INFO] 1. Import the game file (data.win)");
+  screenLog("[INFO] 2. Select START GAME");
+  screenLog("[INFO] 3. See the logs below");
 }
 
 // Wait for DOM to be fully loaded

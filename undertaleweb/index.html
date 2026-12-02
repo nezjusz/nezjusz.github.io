@@ -68,7 +68,13 @@
           </section>
           <section class="panel save-panel" aria-labelledby="save-title">
             <h2 id="save-title">Save management</h2>
-            <p>Start a new run while keeping ending history, or erase your entire save.</p>
+            <p>Download your progress and ending history in one JSON file, or restore a backup from another device.</p>
+            <div class="action-row">
+              <button id="export-save-btn" class="retro-btn secondary" type="button">Download save (.json)</button>
+              <button id="import-save-btn" class="retro-btn secondary" type="button">Import save (.json)</button>
+              <input id="save-file-input" type="file" accept=".json,application/json" hidden />
+            </div>
+            <p>Restart the current run or erase the entire save.</p>
             <div class="action-row">
               <button id="restart-run-btn" class="retro-btn secondary" type="button">Restart run (keep endings)</button>
               <button id="reset-save-btn" class="retro-btn danger" type="button">Reset save</button>
@@ -154,6 +160,6 @@
     <p id="cheat-status" role="status"></p>
     <button id="cheat-close" class="retro-btn secondary" type="button">CLOSE</button>
   </section>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=save-backup"></script>
 </body>
 </html>

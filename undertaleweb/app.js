@@ -1,3 +1,5 @@
+import { decodeSaveBackup, encodeSaveBackup, readSaveFolder, restoreSaveFolder } from "./save-backup.js";
+
 /**
  * Undertale Web Player
  * ====================
@@ -21,6 +23,7 @@ const CONFIG = {
 const BASE_TITLE = "Undertale Web Player";
 
 let gameRunning = false;
+let releaseGameSaveLock = null;
 let worker = null, audioCtx = null, audioNode = null;
 
 /* ============================================================
@@ -349,30 +352,40 @@ document.getElementById("reset-btn").addEventListener("click", guarded(async () 
 
 const resetSaveButton = document.getElementById("reset-save-btn");
 const restartRunButton = document.getElementById("restart-run-btn");
+const exportSaveButton = document.getElementById("export-save-btn");
+const importSaveButton = document.getElementById("import-save-btn");
+const saveFileInput = document.getElementById("save-file-input");
 const resetSaveStatus = document.getElementById("reset-save-status");
+const saveButtons = [resetSaveButton, restartRunButton, exportSaveButton, importSaveButton];
 
-async function resetSave({ confirmation, remove, success }) {
-  if (gameRunning || editingSave) return;
-  if (!window.confirm(confirmation)) return;
-
+async function runSaveOperation(status, operation) {
+  if (gameRunning || importingGame || editingSave) return;
   editingSave = true;
-  resetSaveButton.disabled = restartRunButton.disabled = true;
-  resetSaveStatus.textContent = "Resetting save…";
+  resetSaveStatus.textContent = status;
   updateCheatMenu();
+  let release;
   try {
     await workerStopped;
-    await remove();
-    cheatStatus.textContent = "";
-    resetSaveStatus.textContent = success;
+    release = await acquireSaveLock();
+    resetSaveStatus.textContent = await operation();
   } catch (error) {
     resetSaveStatus.textContent = error.name === "NotFoundError"
-      ? "There is no local Undertale save to reset."
-      : `Could not reset the save: ${error.message}`;
+      ? "There is no local Undertale save."
+      : error.message;
   } finally {
+    release?.();
     editingSave = false;
-    resetSaveButton.disabled = restartRunButton.disabled = false;
     updateCheatMenu();
   }
+}
+
+function resetSave({ confirmation, remove, success }) {
+  if (gameRunning || importingGame || editingSave || !window.confirm(confirmation)) return;
+  return runSaveOperation("Resetting save…", async () => {
+    await remove();
+    cheatStatus.textContent = "";
+    return success;
+  });
 }
 
 resetSaveButton.addEventListener("click", guarded(() => resetSave({
@@ -386,6 +399,40 @@ restartRunButton.addEventListener("click", guarded(() => resetSave({
   remove: clearRunSave,
   success: "Run reset. Ending history was kept. Select Start Game to begin again."
 })));
+
+exportSaveButton.addEventListener("click", () => runSaveOperation("Preparing backup…", async () => {
+  const {parent, name} = await getSaveLocation();
+  const entries = await readSaveFolder(parent, name);
+  if (!entries?.length) return "There is no local Undertale save to download.";
+  const blob = new Blob([encodeSaveBackup(entries)], {type: "application/json"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `undertale-save-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return "Save backup downloaded.";
+}));
+
+importSaveButton.addEventListener("click", () => saveFileInput.click());
+saveFileInput.addEventListener("change", () => {
+  const [file] = saveFileInput.files;
+  saveFileInput.value = "";
+  if (!file) return;
+  runSaveOperation("Reading backup…", async () => {
+    const entries = await decodeSaveBackup(file);
+    const {parent, name} = await getSaveLocation();
+    const previous = await readSaveFolder(parent, name);
+    if (previous?.length && !window.confirm("Replace your current Undertale save with this backup?")) {
+      return "Import cancelled.";
+    }
+    await restoreSaveFolder(parent, name, entries, previous);
+    cheatStatus.textContent = "";
+    return "Save imported. Select Start game to continue.";
+  });
+});
 
 /* ============================================================
    4. OPFS + WORKER – uruchomienie gry
@@ -404,6 +451,25 @@ async function dirAt(root, parts) {
   let d = root;
   for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
   return d;
+}
+
+async function getSaveLocation() {
+  if (!navigator.storage?.getDirectory) throw new Error("This browser does not support local game saves.");
+  const root = await navigator.storage.getDirectory();
+  return {
+    parent: await dirAt(root, SAVES_SUBDIR.slice(0, -1)),
+    name: SAVES_SUBDIR.at(-1),
+  };
+}
+
+function acquireSaveLock() {
+  if (!navigator.locks) return Promise.resolve(() => {});
+  return new Promise((resolve, reject) => {
+    navigator.locks.request("undertale-web-save", {ifAvailable: true}, lock => {
+      if (!lock) throw new Error("Close Undertale Web in the other tab before using this save.");
+      return new Promise(release => resolve(release));
+    }).catch(reject);
+  });
 }
 
 async function removeOPFS(parts) {
@@ -521,9 +587,14 @@ function endGame() {
     try { dying.postMessage({ type: "stop" }); } catch {}
     workerStopped = new Promise(resolve => setTimeout(() => { dying.terminate(); resolve(); }, 50));
   }
+  if (releaseGameSaveLock) {
+    workerStopped.then(releaseGameSaveLock);
+    releaseGameSaveLock = null;
+  }
   stopAudio();
   releaseAllKeys();
   gameRunning = false;
+  updateCheatMenu();
   document.title = BASE_TITLE;
   resetCanvas();
   showUpload();
@@ -533,6 +604,7 @@ async function startGame() {
   if (gameRunning || importingGame || editingSave) return;
   const enableDebug = debugToggle.checked;
   gameRunning = true;
+  updateCheatMenu();
   try {
     closeCheatMenu();
     await workerStopped;
@@ -540,6 +612,8 @@ async function startGame() {
       throw new Error("Cross-origin isolation is unavailable. Reload after the service worker registers.");
     if (!navigator.storage?.getDirectory) throw new Error("This browser does not support OPFS.");
 
+    const release = await acquireSaveLock();
+    releaseGameSaveLock = release;
     screenLog("[START] Copying files to OPFS...");
     await copyFilesToOPFS(enableDebug);
 
@@ -548,6 +622,7 @@ async function startGame() {
     document.getElementById("log-panel").classList.remove("collapsed");
 
     const audioSab = await setupAudio();
+    if (releaseGameSaveLock !== release) return;
     const el = resetCanvas();
     lastCanvas = { w: el.width, h: el.height };
     // IMPORTANT: never call canvas.getContext() on this element – it would block transferControlToOffscreen().
@@ -611,6 +686,7 @@ for (let index = 0; index < 8; index++) {
 let debugActive = false, editingSave = false, autoHeal = null, workerStopped = Promise.resolve();
 
 function updateCheatMenu() {
+  for (const button of saveButtons) button.disabled = gameRunning || editingSave;
   levelButton.disabled = itemsButton.disabled = gameRunning || editingSave;
   for (const form of saveForms) {
     for (const field of form.elements) field.disabled = gameRunning || editingSave;
@@ -662,7 +738,10 @@ async function editCheatSave(edit) {
   if (gameRunning || importingGame || editingSave) return;
   editingSave = true;
   updateCheatMenu();
+  let release;
   try {
+    await workerStopped;
+    release = await acquireSaveLock();
     const { folder, handle, original, rows } = await readCheatSave();
     edit(rows);
     const backup = await folder.getFileHandle("file0-before-cheat-" + Date.now(), { create: true });
@@ -677,6 +756,7 @@ async function editCheatSave(edit) {
   } catch (error) {
     cheatStatus.textContent = error.name === "NotFoundError" ? "Save at an in-game SAVE point first." : error.message;
   } finally {
+    release?.();
     editingSave = false;
     updateCheatMenu();
   }

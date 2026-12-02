@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-sv2ehIzt+T+WAtcw3h1DdGB08nNNXm6pYc+Rg4JKsTc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EBcTSW4ijVmj7/8UAVzKIR+uGf0LhtIwubErNcJhvEE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Listening Receipt — Spotify Data Reader</title>
 <meta name="description" content="Turn your Spotify data export into a printable listening receipt. Runs entirely in your browser — nothing is uploaded.">
@@ -511,6 +511,8 @@
       <input type="file" id="fileInput" accept=".zip,.json" multiple>
     </div>
 
+    <p><a href="?demo=1">View an example receipt</a></p>
+
     <div class="error-box" id="errorBox"></div>
 
     <div class="privacy-note">
@@ -578,7 +580,11 @@
   fileInput.addEventListener('change', (e) => {
     if(e.target.files.length) handleFiles(e.target.files);
   });
-  resetBtn.addEventListener('click', () => location.reload());
+  const isDemo = new URLSearchParams(location.search).get('demo') === '1';
+  resetBtn.addEventListener('click', () => {
+    if (isDemo) location.assign(location.pathname);
+    else location.reload();
+  });
   printBtn.addEventListener('click', () => window.print());
 
   function showError(msg){
@@ -891,6 +897,21 @@
     return `<h2><span class="idx">03</span> The fine print</h2>${lines}`;
   }
 
+  if (isDemo) {
+    const examplePlays = normalizeEntries([
+      { endTime: '2025-01-16 19:42', artistName: 'Paper Satellites', trackName: 'After Hours', msPlayed: 221000 },
+      { endTime: '2025-02-08 21:15', artistName: 'Velvet Transit', trackName: 'Blue Signals', msPlayed: 193000 },
+      { endTime: '2025-02-08 21:21', artistName: 'Paper Satellites', trackName: 'After Hours', msPlayed: 221000 },
+      { endTime: '2025-03-21 08:04', artistName: 'Velvet Transit', trackName: 'City Lines', msPlayed: 245000 },
+      { endTime: '2025-04-04 18:34', artistName: 'Low Orbit Ensemble', trackName: 'Slow Arrival', msPlayed: 258000 },
+      { endTime: '2025-04-07 21:46', artistName: 'Velvet Transit', trackName: 'Blue Signals', msPlayed: 193000 }
+    ]);
+    render(computeStats(examplePlays));
+    document.getElementById('importWarning').textContent = 'Example receipt · fictional listening history';
+    introEl.style.display = 'none';
+    resultsEl.classList.add('show');
+    resetBtn.classList.add('show');
+  }
 })();
 </script>
 </body>

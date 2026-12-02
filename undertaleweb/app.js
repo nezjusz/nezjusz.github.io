@@ -598,6 +598,7 @@ function endGame() {
   document.title = BASE_TITLE;
   resetCanvas();
   showUpload();
+  if (getFullscreenElement() === document.documentElement) toggleFullscreen();
 }
 
 async function startGame() {
@@ -832,18 +833,30 @@ itemsButton.addEventListener("click", () => editCheatSave(rows => {
    5. KLAWIATURA + STEROWANIE DOTYKOWE
    ============================================================ */
 // GameMaker vk_* codes equal the browser's legacy keyCode values.
-const held = new Set();
+const held = new Map();
+const touchPointers = new Map();
 
-function setKey(code, down) {
+function setKey(code, down, source = "keyboard") {
   if (!worker || !(code > 0 && code < 256)) return;
-  if (down === held.has(code)) return;
-  down ? held.add(code) : held.delete(code);
+  const sources = held.get(code);
+  if (down) {
+    if (sources) {
+      sources.add(source);
+      return;
+    }
+    held.set(code, new Set([source]));
+  } else {
+    if (!sources?.delete(source) || sources.size) return;
+    held.delete(code);
+  }
   worker.postMessage({ type: "key", code, down });
 }
 
 function releaseAllKeys() {
-  for (const c of [...held]) setKey(c, false);
+  for (const code of held.keys()) worker?.postMessage({ type: "key", code, down: false });
   held.clear();
+  for (const button of touchPointers.values()) button?.classList.remove("active");
+  touchPointers.clear();
 }
 
 const KEY_NAMES = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
@@ -852,11 +865,44 @@ const codeFromName = (k) => KEY_NAMES[k] ?? k.toUpperCase().charCodeAt(0);
 // GameMaker mouse buttons: mb_left = 1, mb_right = 2, mb_middle = 3.
 const MOUSE_CODES = [1, 2, 3];
 
-const BLOCKED = new Set([8, 9, 32, 37, 38, 39, 40]);
-function toggleFullscreen() {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch((e) => screenLog("[WRN] Fullscreen:", e.message));
-  else document.exitFullscreen().catch(() => {});
+const BLOCKED = new Set([8, 32, 37, 38, 39, 40]);
+const fullscreenButton = document.getElementById("fullscreen-btn");
+const fullscreenStatus = document.getElementById("fullscreen-status");
+
+function getFullscreenElement() {
+  return document.fullscreenElement ?? document.webkitFullscreenElement;
 }
+
+function updateFullscreenButton() {
+  if (!fullscreenButton) return;
+  const active = Boolean(getFullscreenElement());
+  const label = active ? "Exit fullscreen" : "Enter fullscreen";
+  fullscreenButton.classList.toggle("is-fullscreen", active);
+  fullscreenButton.setAttribute("aria-label", label);
+  fullscreenButton.title = `${label} (F4)`;
+  fullscreenStatus.textContent = "";
+}
+
+async function toggleFullscreen() {
+  const root = document.documentElement;
+  const active = Boolean(getFullscreenElement());
+  const target = active ? document : root;
+  const action = active
+    ? document.exitFullscreen ?? document.webkitExitFullscreen
+    : root.requestFullscreen ?? root.webkitRequestFullscreen;
+  try {
+    if (!action) throw new Error("Fullscreen is unavailable in this browser.");
+    await action.call(target);
+    updateFullscreenButton();
+  } catch (error) {
+    if (fullscreenStatus) fullscreenStatus.textContent = "Fullscreen is unavailable in this browser.";
+    screenLog("[WRN] Fullscreen:", error.message);
+  }
+}
+
+fullscreenButton?.addEventListener("click", toggleFullscreen);
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 
 function isUIFocused() {
   const a = document.activeElement;
@@ -871,8 +917,9 @@ window.addEventListener("keydown", (e) => {
   if (!gameRunning) return;
   if (e.keyCode === 115) { e.preventDefault(); if (!e.repeat) toggleFullscreen(); return; } // F4
   if (e.keyCode === 120) { e.preventDefault(); if (!e.repeat) document.getElementById("log-panel").classList.toggle("collapsed"); return; } // F9
-  // Tab stays available for the log panel's own controls.
-  if (BLOCKED.has(e.keyCode) && !(e.keyCode === 9 && isUIFocused())) e.preventDefault();
+  // Keep the game toolbar reachable without a mouse.
+  if (e.key === "Tab" || (isUIFocused() && (e.key === " " || e.key === "Enter"))) return;
+  if (BLOCKED.has(e.keyCode)) e.preventDefault();
   if (!e.repeat) setKey(e.keyCode, true);
 });
 window.addEventListener("keyup", (e) => { if (gameRunning) setKey(e.keyCode, false); });
@@ -884,16 +931,56 @@ function initTouchControls() {
   const hasTouch = "ontouchstart" in window || (navigator.maxTouchPoints || 0) > 0;
   if (!hasTouch) { tc.classList.add("hidden"); return; }
   tc.classList.remove("hidden");
+  document.getElementById("game-screen").classList.add("touch-enabled");
   tc.addEventListener("contextmenu", (e) => e.preventDefault());
-  document.querySelectorAll(".dpad-btn, .action-btn").forEach((btn) => {
-    const code = codeFromName(btn.dataset.key);
-    // Pointer events cover mouse, touch and pen without the duplicate synthetic events.
-    const on = (e) => { e.preventDefault(); setKey(code, true); btn.classList.add("active"); };
-    const off = (e) => { e.preventDefault(); setKey(code, false); btn.classList.remove("active"); };
-    btn.addEventListener("pointerdown", (e) => { on(e); btn.setPointerCapture?.(e.pointerId); }, { passive: false });
-    btn.addEventListener("pointerup", off, { passive: false });
-    btn.addEventListener("pointercancel", off, { passive: false });
-    btn.addEventListener("lostpointercapture", off, { passive: false });
+
+  function moveTouch(pointer, next) {
+    const previous = touchPointers.get(pointer);
+    if (previous === next) return;
+    touchPointers.set(pointer, next);
+    if (previous) {
+      setKey(codeFromName(previous.dataset.key), false, pointer);
+      if (![...touchPointers.values()].includes(previous)) previous.classList.remove("active");
+    }
+    if (next) {
+      setKey(codeFromName(next.dataset.key), true, pointer);
+      next.classList.add("active");
+    }
+  }
+
+  tc.querySelectorAll(".dpad, .action-buttons").forEach(group => {
+    const isDpad = group.classList.contains("dpad");
+    group.addEventListener("click", e => {
+      if (e.detail !== 0 || !gameRunning || !worker) return;
+      const button = e.target.closest("button[data-key]");
+      if (!button) return;
+      const code = codeFromName(button.dataset.key);
+      const source = Symbol();
+      setKey(code, true, source);
+      setTimeout(() => setKey(code, false, source), 70);
+    });
+    group.addEventListener("pointerdown", e => {
+      if (e.button !== 0 || !gameRunning || !worker) return;
+      const button = e.target.closest("button[data-key]");
+      if (!button && !isDpad) return;
+      e.preventDefault();
+      group.setPointerCapture(e.pointerId);
+      moveTouch(e.pointerId, button);
+    });
+    if (isDpad) {
+      group.addEventListener("pointermove", e => {
+        if (!touchPointers.has(e.pointerId)) return;
+        const button = document.elementFromPoint(e.clientX, e.clientY)?.closest(".dpad-btn");
+        moveTouch(e.pointerId, button && group.contains(button) ? button : null);
+      });
+    }
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      group.addEventListener(event, e => {
+        if (!touchPointers.has(e.pointerId)) return;
+        moveTouch(e.pointerId, null);
+        touchPointers.delete(e.pointerId);
+      });
+    }
   });
 }
 

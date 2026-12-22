@@ -3,13 +3,14 @@
 <head>
     <script src="coi-serviceworker.js"></script>
     <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-FpKcr4bpCmNqEMX0qB2xPpssYm3UKufqblUtFL+H6G4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>gifmaker // Local Video to GIF</title>
     <link rel="icon" type="image/png" href="favicon.ico">
 
     <!-- Tailwind CSS (utility layer) -->
     <link rel="stylesheet" href="utilities.css">
+    <link rel="stylesheet" href="shared.css">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,11 +182,23 @@
     <!-- Header -->
     <header class="px-6 py-6 max-w-5xl w-full mx-auto flex justify-between items-center">
         <div class="flex items-center gap-2.5">
+            <div class="flex items-end gap-[3px] h-6" aria-hidden="true">
+                <span class="w-[3px] rounded-sm bg-[var(--amber)]" style="height:40%"></span>
+                <span class="w-[3px] rounded-sm bg-[var(--amber)]" style="height:100%"></span>
+                <span class="w-[3px] rounded-sm bg-[var(--cyan)]" style="height:65%"></span>
+                <span class="w-[3px] rounded-sm bg-[var(--cyan)]" style="height:25%"></span>
+            </div>
             <span class="text-lg font-semibold tracking-tight">gifmaker</span>
         </div>
-        <div id="loadingStatus" class="status-badge status-init">
-            <span class="dot"></span>
-            Loading engine
+        <div class="flex items-center gap-3">
+            <nav class="hidden sm:flex items-center gap-1" aria-label="Other tools">
+                <a href="index.html" class="nav-link">Compress</a>
+                <a href="bulkcompress.html" class="nav-link">Bulk</a>
+            </nav>
+            <div id="loadingStatus" class="status-badge status-init" role="status">
+                <span class="dot"></span>
+                Loading engine
+            </div>
         </div>
     </header>
 
@@ -196,25 +209,27 @@
             <!-- Step 1: Upload -->
             <div id="uploadView" class="space-y-6">
                 <div class="text-center space-y-2">
-                    <h1 class="text-2xl font-semibold tracking-tight">Convert Video to GIF</h1>
-                    <p class="text-sm" style="color:var(--text-dim)">Locally powered by FFmpeg.wasm.</p>
+                    <h1 class="text-2xl font-semibold tracking-tight">Turn a clip into a GIF</h1>
+                    <p class="text-sm" style="color:var(--text-dim)">Converted locally via FFmpeg.wasm — nothing you drop here leaves your browser.</p>
                 </div>
 
-                <div id="dropZone" class="drop-zone group relative border border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors" style="border-color: var(--line-strong); background: var(--bg-alt);">
+                <div id="dropZone" role="button" tabindex="0" aria-label="Choose a video to convert" class="drop-zone group relative border border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors" style="border-color: var(--line-strong); background: var(--bg-alt);">
                     <span class="frame-corner tl"></span><span class="frame-corner tr"></span>
                     <span class="frame-corner bl"></span><span class="frame-corner br"></span>
                     <input type="file" id="fileInput" accept="video/*" class="hidden">
                     <div class="space-y-4 pointer-events-none">
-                        <div class="w-12 h-12 rounded-lg flex items-center justify-center mx-auto transition-colors" style="background: var(--panel); color: var(--text-dim);">
+                        <div class="drop-icon w-12 h-12 rounded-lg flex items-center justify-center mx-auto" style="background: var(--panel); color: var(--text-dim);">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
                             </svg>
                         </div>
                         <div class="space-y-1">
                             <p class="text-sm font-medium">Drop a video here, or <span style="color:var(--amber)">browse</span></p>
+                            <p class="text-xs mono" style="color:var(--text-dim)">MP4 · MOV · MKV · WEBM · up to 2 GB</p>
                         </div>
                     </div>
                 </div>
+                <p id="uploadError" class="error-banner hidden" role="alert"></p>
             </div>
 
             <!-- Step 2: Options & Processing -->
@@ -242,7 +257,7 @@
                 <!-- Basic GIF Settings -->
                 <div class="grid grid-cols-2 gap-4">
                     <div class="adv-field">
-                        <label for="resolutionSelect">Width (Resolution)</label>
+                        <label for="resolutionSelect">Max width</label>
                         <select id="resolutionSelect">
                             <option value="320">320px (Small)</option>
                             <option value="480" selected>480px (Standard)</option>
@@ -270,20 +285,20 @@
                     </button>
                     <div id="advancedPanel" class="adv-panel hidden grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div class="adv-field">
-                            <label>Width</label>
-                            <input type="number" id="cropW" placeholder="Auto">
+                            <label for="cropW">Width</label>
+                            <input type="number" id="cropW" min="1" step="1" placeholder="Auto">
                         </div>
                         <div class="adv-field">
-                            <label>Height</label>
-                            <input type="number" id="cropH" placeholder="Auto">
+                            <label for="cropH">Height</label>
+                            <input type="number" id="cropH" min="1" step="1" placeholder="Auto">
                         </div>
                         <div class="adv-field">
-                            <label>X Offset</label>
-                            <input type="number" id="cropX" placeholder="0">
+                            <label for="cropX">X Offset</label>
+                            <input type="number" id="cropX" min="0" step="1" placeholder="0">
                         </div>
                         <div class="adv-field">
-                            <label>Y Offset</label>
-                            <input type="number" id="cropY" placeholder="0">
+                            <label for="cropY">Y Offset</label>
+                            <input type="number" id="cropY" min="0" step="1" placeholder="0">
                         </div>
                     </div>
                 </div>
@@ -299,188 +314,45 @@
                     </div>
                 </div>
 
-                <button id="convertBtn" class="btn-primary w-full py-4 rounded-lg font-medium transition-colors transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                    Create GIF
-                </button>
+                <!-- Result -->
+                <div id="resultCard" class="result-card hidden space-y-3" role="status">
+                    <img id="resultPreview" alt="Preview of the finished GIF" class="w-full rounded-md" style="background: var(--bg); max-height: 320px; object-fit: contain;">
+                    <div class="result-row">
+                        <p class="text-[0.68rem] mono uppercase tracking-wider" style="color:var(--text-dim)">Your GIF</p>
+                        <p id="resultInfo" class="result-num">0 MB</p>
+                    </div>
+                </div>
+
+                <!-- Errors -->
+                <div id="errorBanner" class="error-banner hidden flex items-start gap-3" role="alert">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-4 h-4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    <p id="errorText"></p>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="convertBtn" class="btn-primary flex-grow py-4 rounded-lg font-medium transition-colors transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span class="spinner" aria-hidden="true"></span>
+                        <span id="convertLabel">Create GIF</span>
+                    </button>
+                    <button id="cancelBtn" type="button" class="btn-ghost hidden px-5 rounded-lg font-medium text-sm transition-colors cursor-pointer">Cancel</button>
+                </div>
 
                 <a id="downloadBtn" class="btn-secondary hidden w-full py-4 rounded-lg font-medium text-center transition-colors transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
                     Download GIF
                 </a>
             </div>
         </div>
     </main>
 
-    <footer class="text-center py-6 text-xs mono max-w-xl mx-auto w-full border-t" style="color: var(--text-dim); border-color: rgba(0,0,0,0.3);">
+    <footer class="text-center py-6 text-xs mono max-w-xl mx-auto w-full border-t" style="color: var(--text-dim); border-color: var(--line);">
         Runs locally via FFmpeg.wasm. No data leaves your device.
     </footer>
 
-    <script>
-        const { createFFmpeg, fetchFile } = FFmpeg;
-        const ffmpeg = createFFmpeg({
-            corePath: new URL('ffmpeg-core.js', document.location.href).href,
-            log: true
-        });
-
-        const loadingStatus = document.getElementById('loadingStatus');
-        const uploadView = document.getElementById('uploadView');
-        const processView = document.getElementById('processView');
-        const dropZone = document.getElementById('dropZone');
-        const fileInput = document.getElementById('fileInput');
-        const fileNameText = document.getElementById('fileName');
-        const fileDetailsText = document.getElementById('fileDetails');
-        const resetBtn = document.getElementById('resetBtn');
-        const advancedToggleBtn = document.getElementById('advancedToggleBtn');
-        const advancedPanel = document.getElementById('advancedPanel');
-        const convertBtn = document.getElementById('convertBtn');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const progressContainer = document.getElementById('progressContainer');
-        const progressBar = document.getElementById('progressBar');
-        const progressPercent = document.getElementById('progressPercent');
-
-        let selectedFile = null;
-        const MAX_INPUT_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GiB
-        let videoDurationSec = 0;
-
-        advancedToggleBtn.addEventListener('click', () => {
-            const isOpen = advancedPanel.classList.toggle('hidden') === false;
-            advancedToggleBtn.classList.toggle('is-open', isOpen);
-            advancedToggleBtn.setAttribute('aria-expanded', String(isOpen));
-        });
-
-        async function initFFmpeg() {
-            try {
-                await ffmpeg.load();
-                loadingStatus.className = 'status-badge status-ready';
-                loadingStatus.innerHTML = '<span class="dot"></span> Engine ready';
-            } catch (error) {
-                loadingStatus.className = 'status-badge status-error';
-                loadingStatus.innerHTML = '<span class="dot"></span> Engine failed to load';
-            }
-        }
-        initFFmpeg();
-
-        dropZone.addEventListener('click', () => fileInput.click());
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('drag-over');
-            if (e.dataTransfer.files.length > 0) handleFileSelection(e.dataTransfer.files[0]);
-        });
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) handleFileSelection(e.target.files[0]);
-        });
-
-        function handleFileSelection(file) {
-            if (file.size > MAX_INPUT_FILE_BYTES) return alert('Please choose a video file up to 2 GiB.');
-            if (!file.type.startsWith('video/')) return alert('Please choose a video file.');
-            selectedFile = file;
-
-            videoDurationSec = 0;
-            fileDetailsText.textContent = 'Reading video metadata…';
-            convertBtn.disabled = true;
-            readVideoDuration(file).then(duration => {
-                if (selectedFile !== file) return;
-                videoDurationSec = duration;
-                const minutes = Math.floor(duration / 60);
-                const seconds = String(Math.floor(duration % 60)).padStart(2, '0');
-                fileDetailsText.textContent = (file.size / (1024 * 1024)).toFixed(1) + ' MB · ' + minutes + ':' + seconds;
-                document.getElementById('startTime').value = 0;
-                document.getElementById('endTime').value = duration.toFixed(2);
-                convertBtn.disabled = false;
-            }).catch(error => {
-                if (selectedFile === file) fileDetailsText.textContent = error.message;
-            });
-
-            fileNameText.innerText = file.name;
-            uploadView.classList.add('hidden');
-            processView.classList.remove('hidden');
-            releaseDownload(downloadBtn);
-            downloadBtn.classList.add('hidden');
-            convertBtn.classList.remove('hidden');
-            progressContainer.classList.add('hidden');
-        }
-
-        resetBtn.addEventListener('click', () => {
-            releaseDownload(downloadBtn);
-            selectedFile = null;
-            fileInput.value = '';
-            processView.classList.add('hidden');
-            uploadView.classList.remove('hidden');
-        });
-
-        convertBtn.addEventListener('click', async () => {
-            if (!ffmpeg.isLoaded()) return alert('Loading engine...');
-            if (!selectedFile || !(videoDurationSec > 0)) return;
-
-            const startT = Number(document.getElementById('startTime').value || 0);
-            const endT = Number(document.getElementById('endTime').value || videoDurationSec);
-            if (!Number.isFinite(startT) || !Number.isFinite(endT) || startT < 0 ||
-                endT <= startT || endT > videoDurationSec + 0.01) {
-                alert('Choose a valid start and end time within the video.');
-                return;
-            }
-            convertBtn.disabled = true;
-            resetBtn.disabled = true;
-            progressContainer.classList.remove('hidden');
-            progressBar.style.width = '0%';
-            progressPercent.innerText = '0%';
-
-            const inputExt = (selectedFile.name.match(/\\.[a-zA-Z0-9]{1,10}$/) || ['.mp4'])[0];
-            const inputName = 'input' + inputExt;
-            const outputName = 'output.gif';
-
-            ffmpeg.setProgress(({ ratio }) => {
-                const p = Math.min(Math.max(Math.round(ratio * 100), 0), 100);
-                progressBar.style.width = `${p}%`;
-                progressPercent.innerText = `${p}%`;
-            });
-
-            const width = document.getElementById('resolutionSelect').value;
-            const fps = document.getElementById('fpsSelect').value;
-            const cW = document.getElementById('cropW').value;
-            const cH = document.getElementById('cropH').value;
-            const cX = document.getElementById('cropX').value || "0";
-            const cY = document.getElementById('cropY').value || "0";
-
-            let vf = [];
-            if (cW && cH) vf.push(`crop=${cW}:${cH}:${cX}:${cY}`);
-            vf.push(`fps=${fps}`);
-            vf.push(`scale=${width}:-1:flags=lanczos`);
-            
-            // Generate a global palette for the GIF to keep size small & quality high
-            const filterComplex = `${vf.join(',')},split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`;
-
-            try {
-                ffmpeg.FS('writeFile', inputName, await fetchFile(selectedFile));
-                await ffmpeg.run(
-                    '-ss', String(startT),
-                    '-to', String(endT),
-                    '-i', inputName,
-                    '-filter_complex', filterComplex,
-                    '-loop', '0',
-                    outputName
-                );
-
-                const data = ffmpeg.FS('readFile', outputName);
-                const blob = new Blob([data.buffer], { type: 'image/gif' });
-                const url = URL.createObjectURL(blob);
-
-                downloadBtn.href = url;
-                downloadBtn.download = `converted-${Math.random().toString(36).substring(2,8)}.gif`;
-
-                convertBtn.classList.add('hidden');
-                convertBtn.disabled = false;
-                downloadBtn.classList.remove('hidden');
-            } catch (err) {
-                alert('An error occurred during conversion.');
-                convertBtn.disabled = false;
-            } finally {
-                convertBtn.disabled = false;
-                resetBtn.disabled = false;
-                removeWorkingFiles(ffmpeg, inputName, outputName);
-            }
-        });
-    </script>
+    <script src="gif.js"></script>
 </body>
 </html>

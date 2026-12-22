@@ -10,6 +10,7 @@
 
     <!-- Tailwind CSS (utility layer) -->
     <link rel="stylesheet" href="utilities.css">
+    <link rel="stylesheet" href="shared.css">
 
     <!-- Fonts: Space Grotesk for display, IBM Plex Mono for data / labels -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -265,71 +266,6 @@
             outline-offset: 2px;
         }
 
-        /* Header links to the sibling tools */
-        .nav-link {
-            font-family: var(--font-mono);
-            font-size: 0.72rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: var(--text-dim);
-            padding: 0.35rem 0.55rem;
-            border-radius: 4px;
-            transition: color 0.15s ease, background 0.15s ease;
-        }
-        .nav-link:hover { color: var(--text); background: var(--panel); }
-
-        /* Drop zone states */
-        .drop-zone { transition: background 0.2s ease, border-color 0.2s ease; }
-        .drop-zone:hover, .drop-zone:focus-visible { background: #1c1813 !important; outline: none; }
-        .drop-zone.drag-over { background: rgba(255,180,84,0.06) !important; border-color: var(--amber) !important; }
-        .drop-zone .drop-icon { transition: color 0.2s ease, transform 0.2s ease; }
-        .drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon { color: var(--amber) !important; transform: translateY(-2px); }
-
-        /* Error banner, same shape as the warning banner */
-        .error-banner {
-            padding: 0.75rem 0.9rem;
-            border-radius: 8px;
-            font-size: 0.78rem;
-            line-height: 1.4;
-            background: rgba(255, 107, 107, 0.08);
-            border: 1px solid rgba(255, 107, 107, 0.3);
-            color: var(--text);
-        }
-        .error-banner svg { color: var(--danger); flex-shrink: 0; margin-top: 1px; }
-
-        /* Before / after result readout */
-        .result-card { background: var(--bg-alt); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
-        .result-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-        .result-num { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; }
-        .result-saved { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 600; color: var(--cyan); line-height: 1; }
-        .result-track { height: 6px; border-radius: 2px; background: rgba(247,240,227,0.08); overflow: hidden; }
-        .result-fill { height: 100%; background: var(--cyan); border-radius: 2px; transition: width 0.6s ease; }
-
-        .btn-ghost {
-            background: transparent;
-            color: var(--text-dim);
-            border: 1px solid var(--line-strong);
-        }
-        .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); }
-
-        .spinner {
-            width: 16px; height: 16px; border-radius: 50%;
-            border: 2px solid rgba(34,26,15,0.3); border-top-color: #221a0f;
-            animation: spin 0.8s linear infinite;
-        }
-        /* Utilities not included in the prebuilt utilities.css */
-        .gap-1 { gap: 0.25rem; }
-        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        @media (min-width: 640px) { .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-        .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
-        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-        .rounded-md { border-radius: 0.375rem; }
-        .text-\[0\.68rem\] { font-size: 0.68rem; }
-        @media (min-width: 640px) { .sm\:flex { display: flex; } }
-
-        .spinner { display: none; }
-        .is-busy .spinner { display: block; }
-        @keyframes spin { to { transform: rotate(360deg); } }
 
         @media (prefers-reduced-motion: reduce) {
             .spinner { animation: none; }

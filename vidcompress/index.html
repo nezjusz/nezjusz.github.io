@@ -3,7 +3,7 @@
 <head>
     <script src="coi-serviceworker.js"></script>
     <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-l04KeLINnCkjf07NdLWCWqwX492X8GltLuop562xgr4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>vidcompress // Local Video Compressor</title>
     <link rel="icon" type="image/png" href="favicon.ico">
@@ -265,7 +265,74 @@
             outline-offset: 2px;
         }
 
+        /* Header links to the sibling tools */
+        .nav-link {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            padding: 0.35rem 0.55rem;
+            border-radius: 4px;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+        .nav-link:hover { color: var(--text); background: var(--panel); }
+
+        /* Drop zone states */
+        .drop-zone { transition: background 0.2s ease, border-color 0.2s ease; }
+        .drop-zone:hover, .drop-zone:focus-visible { background: #1c1813 !important; outline: none; }
+        .drop-zone.drag-over { background: rgba(255,180,84,0.06) !important; border-color: var(--amber) !important; }
+        .drop-zone .drop-icon { transition: color 0.2s ease, transform 0.2s ease; }
+        .drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon { color: var(--amber) !important; transform: translateY(-2px); }
+
+        /* Error banner, same shape as the warning banner */
+        .error-banner {
+            padding: 0.75rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            line-height: 1.4;
+            background: rgba(255, 107, 107, 0.08);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            color: var(--text);
+        }
+        .error-banner svg { color: var(--danger); flex-shrink: 0; margin-top: 1px; }
+
+        /* Before / after result readout */
+        .result-card { background: var(--bg-alt); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+        .result-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+        .result-num { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; }
+        .result-saved { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 600; color: var(--cyan); line-height: 1; }
+        .result-track { height: 6px; border-radius: 2px; background: rgba(247,240,227,0.08); overflow: hidden; }
+        .result-fill { height: 100%; background: var(--cyan); border-radius: 2px; transition: width 0.6s ease; }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--line-strong);
+        }
+        .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); }
+
+        .spinner {
+            width: 16px; height: 16px; border-radius: 50%;
+            border: 2px solid rgba(34,26,15,0.3); border-top-color: #221a0f;
+            animation: spin 0.8s linear infinite;
+        }
+        /* Utilities not included in the prebuilt utilities.css */
+        .gap-1 { gap: 0.25rem; }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        @media (min-width: 640px) { .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .rounded-md { border-radius: 0.375rem; }
+        .text-\[0\.68rem\] { font-size: 0.68rem; }
+        @media (min-width: 640px) { .sm\:flex { display: flex; } }
+
+        .spinner { display: none; }
+        .is-busy .spinner { display: block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
         @media (prefers-reduced-motion: reduce) {
+            .spinner { animation: none; }
             .status-init .dot { animation: none; }
             * { transition: none !important; }
         }
@@ -286,9 +353,15 @@
             </div>
             <span class="text-lg font-semibold tracking-tight">vidcompress</span>
         </div>
-        <div id="loadingStatus" class="status-badge status-init">
-            <span class="dot"></span>
-            Loading engine
+        <div class="flex items-center gap-3">
+            <nav class="hidden sm:flex items-center gap-1" aria-label="Other tools">
+                <a href="bulkcompress.html" class="nav-link">Bulk</a>
+                <a href="gifmaker.html" class="nav-link">GIF</a>
+            </nav>
+            <div id="loadingStatus" class="status-badge status-init" role="status">
+                <span class="dot"></span>
+                Loading engine
+            </div>
         </div>
     </header>
 
@@ -304,24 +377,32 @@
                 </div>
 
                 <!-- Drop Zone -->
-                <div id="dropZone" class="drop-zone group relative border border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors" style="border-color: var(--line-strong); background: var(--bg-alt);">
+                <div id="dropZone" role="button" tabindex="0" aria-label="Choose a video to compress" class="drop-zone group relative border border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors" style="border-color: var(--line-strong); background: var(--bg-alt);">
                     <span class="frame-corner tl"></span>
                     <span class="frame-corner tr"></span>
                     <span class="frame-corner bl"></span>
                     <span class="frame-corner br"></span>
                     <input type="file" id="fileInput" accept="video/*" class="hidden">
                     <div class="space-y-4 pointer-events-none">
-                        <div class="w-12 h-12 rounded-lg flex items-center justify-center mx-auto transition-colors" style="background: var(--panel); color: var(--text-dim);">
+                        <div class="drop-icon w-12 h-12 rounded-lg flex items-center justify-center mx-auto" style="background: var(--panel); color: var(--text-dim);">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
                             </svg>
                         </div>
                         <div class="space-y-1">
                             <p class="text-sm font-medium">Drop a video here, or <span style="color:var(--amber)">browse</span></p>
-                            <p class="text-xs mono" style="color:var(--text-dim)">MP4 · MOV · MKV · WEBM</p>
+                            <p class="text-xs mono" style="color:var(--text-dim)">MP4 · MOV · MKV · WEBM · up to 2 GB</p>
                         </div>
                     </div>
                 </div>
+                <p id="uploadError" class="error-banner hidden" role="alert"></p>
+
+                <!-- How it works -->
+                <ol class="grid grid-cols-3 gap-2 text-center mono text-[0.68rem] uppercase tracking-wider" style="color:var(--text-dim)">
+                    <li class="py-2 rounded-md border" style="border-color:var(--line)"><span style="color:var(--amber)">01</span> Drop</li>
+                    <li class="py-2 rounded-md border" style="border-color:var(--line)"><span style="color:var(--amber)">02</span> Pick a size</li>
+                    <li class="py-2 rounded-md border" style="border-color:var(--line)"><span style="color:var(--amber)">03</span> Download</li>
+                </ol>
             </div>
 
             <!-- Step 2: Options & Processing (Hidden Initially) -->
@@ -350,8 +431,8 @@
 
                 <!-- Size Selector Options -->
                 <div id="sizeControls" class="space-y-3">
-                    <label class="text-xs font-semibold uppercase tracking-wider mono" style="color:var(--text-dim)">Target size</label>
-                    <div class="grid grid-cols-5 gap-2">
+                    <p id="targetSizeLabel" class="text-xs font-semibold uppercase tracking-wider mono" style="color:var(--text-dim)">Target size</p>
+                    <div class="grid grid-cols-5 gap-2" role="group" aria-labelledby="targetSizeLabel">
                         <button data-size="8" class="size-opt is-selected">
                             <span class="meter-track"><span class="meter-fill" style="height:30%"></span></span>
                             <span class="meter-label">8 MB</span>
@@ -378,7 +459,7 @@
                         </button>
                     </div>
                     <div id="customSizeRow" class="custom-size-row hidden flex items-center gap-2">
-                        <input type="text" id="customSizeInput" inputmode="decimal" placeholder="Target size">
+                        <input type="text" id="customSizeInput" inputmode="decimal" placeholder="Target size" aria-label="Custom target size in MB">
                         <span class="mono text-xs" style="color:var(--text-dim)">MB</span>
                     </div>
                     <div id="lowSizeWarning" class="warn-banner hidden flex items-start gap-3">
@@ -410,7 +491,7 @@
                     </button>
                     <div id="advancedPanel" class="adv-panel hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="adv-field">
-                            <label for="fpsSelect">Frame rate</label>
+                            <label for="fpsSelect">Max frame rate</label>
                             <select id="fpsSelect">
                                 <option value="original">Original</option>
                                 <option value="15">15 fps</option>
@@ -420,7 +501,7 @@
                             </select>
                         </div>
                         <div class="adv-field">
-                            <label for="resolutionSelect">Resolution</label>
+                            <label for="resolutionSelect">Max resolution</label>
                             <select id="resolutionSelect">
                                 <option value="original">Original</option>
                                 <option value="480">480p</option>
@@ -450,10 +531,34 @@
                     </div>
                 </div>
 
+                <!-- Before / after readout -->
+                <div id="resultCard" class="result-card hidden space-y-3" role="status">
+                    <div class="result-row">
+                        <div class="space-y-1">
+                            <p class="text-[0.68rem] mono uppercase tracking-wider" style="color:var(--text-dim)">Before → After</p>
+                            <p class="result-num"><span id="resultBefore" style="color:var(--text-dim)">0 MB</span> → <span id="resultAfter">0 MB</span></p>
+                        </div>
+                        <p id="resultSaved" class="result-saved">−0%</p>
+                    </div>
+                    <div class="result-track"><div id="resultBar" class="result-fill" style="width:100%"></div></div>
+                </div>
+
+                <!-- Errors -->
+                <div id="errorBanner" class="error-banner hidden flex items-start gap-3" role="alert">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-4 h-4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    <p id="errorText"></p>
+                </div>
+
                 <!-- Primary Action Buttons -->
-                <button id="compressBtn" class="btn-primary w-full py-4 rounded-lg font-medium transition-colors transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                    Compress video
-                </button>
+                <div class="flex gap-2">
+                    <button id="compressBtn" class="btn-primary flex-grow py-4 rounded-lg font-medium transition-colors transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span class="spinner" aria-hidden="true"></span>
+                        <span id="compressLabel">Compress video</span>
+                    </button>
+                    <button id="cancelBtn" type="button" class="btn-ghost hidden px-5 rounded-lg font-medium text-sm transition-colors cursor-pointer">Cancel</button>
+                </div>
 
                 <a id="downloadBtn" class="btn-secondary hidden w-full py-4 rounded-lg font-medium text-center transition-colors transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
@@ -467,346 +572,10 @@
     </main>
 
     <!-- Footer -->
-    <footer class="text-center py-6 text-xs mono max-w-xl mx-auto w-full border-t" style="color: var(--text-dim); border-color: rgba(0,0,0,0.3);">
+    <footer class="text-center py-6 text-xs mono max-w-xl mx-auto w-full border-t" style="color: var(--text-dim); border-color: var(--line);">
         Runs locally via FFmpeg.wasm. No data leaves your device.
     </footer>
 
-    <!-- Application Script -->
-    <script>
-        const { createFFmpeg, fetchFile } = FFmpeg;
-
-        // Point at the sister core files shipped next to index.html
-        const ffmpeg = createFFmpeg({
-            corePath: new URL('ffmpeg-core.js', document.location.href).href,
-            log: true
-        });
-
-        // DOM references
-        const loadingStatus = document.getElementById('loadingStatus');
-        const uploadView = document.getElementById('uploadView');
-        const processView = document.getElementById('processView');
-        const dropZone = document.getElementById('dropZone');
-        const fileInput = document.getElementById('fileInput');
-        const fileNameText = document.getElementById('fileName');
-        const fileDetailsText = document.getElementById('fileDetails');
-        const resetBtn = document.getElementById('resetBtn');
-        const sizeButtons = document.querySelectorAll('.size-opt');
-        const sizeControls = document.getElementById('sizeControls');
-        const customSizeBtn = document.getElementById('customSizeBtn');
-        const customSizeRow = document.getElementById('customSizeRow');
-        const customSizeInput = document.getElementById('customSizeInput');
-        const sizeWarning = document.getElementById('sizeWarning');
-        const sizeWarningText = document.getElementById('sizeWarningText');
-        const lowSizeWarning = document.getElementById('lowSizeWarning');
-        const metadataToggle = document.getElementById('metadataToggle');
-        const advancedToggleBtn = document.getElementById('advancedToggleBtn');
-        const advancedPanel = document.getElementById('advancedPanel');
-        const fpsSelect = document.getElementById('fpsSelect');
-        const resolutionSelect = document.getElementById('resolutionSelect');
-        const speedSelect = document.getElementById('speedSelect');
-        const compressBtn = document.getElementById('compressBtn');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const progressContainer = document.getElementById('progressContainer');
-        const progressBar = document.getElementById('progressBar');
-        const progressPercent = document.getElementById('progressPercent');
-        const progressText = document.getElementById('progressText');
-
-        let selectedFile = null;
-        let selectedTargetSizeMB = 8;
-        let videoDurationSec = 0;
-        let removeMetadata = true;
-
-        metadataToggle.addEventListener('click', () => {
-            removeMetadata = !removeMetadata;
-            metadataToggle.classList.toggle('is-on', removeMetadata);
-            metadataToggle.setAttribute('aria-checked', String(removeMetadata));
-        });
-
-        advancedToggleBtn.addEventListener('click', () => {
-            const isOpen = advancedPanel.classList.toggle('hidden') === false;
-            advancedToggleBtn.classList.toggle('is-open', isOpen);
-            advancedToggleBtn.setAttribute('aria-expanded', String(isOpen));
-        });
-
-        const LARGE_FILE_BYTES = 500 * 1024 * 1024; // 500 MB
-        const LONG_CLIP_SECONDS = 5 * 60; // 5 minutes
-        const MAX_INPUT_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GiB
-
-        // Generates a random lowercase alphanumeric string for the download filename
-        function randomSuffix(length) {
-            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-            let result = '';
-            for (let i = 0; i < length; i++) {
-                result += chars[Math.floor(Math.random() * chars.length)];
-            }
-            return result;
-        }
-
-        // Shows a warning when the chosen target size is under 4 MB
-        function updateLowSizeWarning() {
-            lowSizeWarning.classList.toggle('hidden', !(selectedTargetSizeMB < 4));
-        }
-
-        // Formats the target size for the filename, e.g. 8, 8.5, 12.25 — no trailing zeros
-        function formatSizeForFilename(sizeMB) {
-            return parseFloat(sizeMB.toFixed(2)).toString();
-        }
-
-        // Shows or hides the large-file / long-clip warning. durationSec is
-        // optional — called once immediately with just the file size, then
-        // again once the clip's duration has loaded.
-        function updateSizeWarning(file, durationSec) {
-            const isLarge = file.size > LARGE_FILE_BYTES;
-            const isLong = typeof durationSec === 'number' && durationSec > LONG_CLIP_SECONDS;
-
-            if (!isLarge && !isLong) {
-                sizeWarning.classList.add('hidden');
-                return;
-            }
-
-            if (isLarge && isLong) {
-                sizeWarningText.innerText = 'This file is over 500 MB and longer than 5 minutes. In-browser compression may be slow or run out of memory on this device.';
-            } else if (isLarge) {
-                sizeWarningText.innerText = 'This file is over 500 MB. In-browser compression may be slow or run out of memory on this device.';
-            } else {
-                sizeWarningText.innerText = 'This clip is longer than 5 minutes. In-browser compression may take a while.';
-            }
-            sizeWarning.classList.remove('hidden');
-        }
-
-        // Load the FFmpeg core as soon as the page opens
-        async function initFFmpeg() {
-            try {
-                await ffmpeg.load();
-                loadingStatus.className = 'status-badge status-ready';
-                loadingStatus.innerHTML = '<span class="dot"></span> Engine ready';
-            } catch (error) {
-                console.error(error);
-                loadingStatus.className = 'status-badge status-error';
-                loadingStatus.innerHTML = '<span class="dot"></span> Engine failed to load';
-            }
-        }
-        initFFmpeg();
-
-        // Drag and drop wiring
-        dropZone.addEventListener('click', () => fileInput.click());
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('drag-over');
-            if (e.dataTransfer.files.length > 0) handleFileSelection(e.dataTransfer.files[0]);
-        });
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) handleFileSelection(e.target.files[0]);
-        });
-
-        function handleFileSelection(file) {
-            if (file.size > MAX_INPUT_FILE_BYTES) {
-                alert('Please choose a video file up to 2 GiB.');
-                return;
-            }
-            if (!file.type.startsWith('video/')) {
-                alert('Please choose a video file.');
-                return;
-            }
-            selectedFile = file;
-            videoDurationSec = 0;
-
-            // Size is known immediately — check it before duration loads,
-            // so the warning (or its absence) reflects the new file right away.
-            updateSizeWarning(file);
-
-            videoDurationSec = 0;
-            fileDetailsText.textContent = 'Reading video metadata…';
-            compressBtn.disabled = true;
-            readVideoDuration(file).then(duration => {
-                if (selectedFile !== file) return;
-                videoDurationSec = duration;
-                const minutes = Math.floor(duration / 60);
-                const seconds = String(Math.floor(duration % 60)).padStart(2, '0');
-                fileDetailsText.textContent = (file.size / (1024 * 1024)).toFixed(1) + ' MB · ' + minutes + ':' + seconds;
-                updateSizeWarning(file, duration);
-                compressBtn.disabled = false;
-            }).catch(error => {
-                if (selectedFile === file) fileDetailsText.textContent = error.message;
-            });
-
-            fileNameText.innerText = file.name;
-            uploadView.classList.add('hidden');
-            processView.classList.remove('hidden');
-
-            // Reset view state for a fresh file
-            releaseDownload(downloadBtn);
-            downloadBtn.classList.add('hidden');
-            compressBtn.classList.remove('hidden');
-            progressContainer.classList.add('hidden');
-            sizeControls.classList.remove('opacity-40', 'pointer-events-none');
-        }
-
-        resetBtn.addEventListener('click', () => {
-            releaseDownload(downloadBtn);
-            selectedFile = null;
-            videoDurationSec = 0;
-            fileInput.value = '';
-            sizeWarning.classList.add('hidden');
-            processView.classList.add('hidden');
-            uploadView.classList.remove('hidden');
-        });
-
-        // Target size selection — preset buttons set the value directly;
-        // the custom button instead reveals an input for a specific size.
-        sizeButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                sizeButtons.forEach(b => b.classList.remove('is-selected'));
-                btn.classList.add('is-selected');
-
-                if (btn.dataset.size === 'custom') {
-                    customSizeRow.classList.remove('hidden');
-                    customSizeInput.focus();
-                    if (customSizeInput.value) {
-                        selectedTargetSizeMB = parseFloat(customSizeInput.value);
-                    }
-                } else {
-                    customSizeRow.classList.add('hidden');
-                    selectedTargetSizeMB = parseFloat(btn.dataset.size);
-                }
-                updateLowSizeWarning();
-            });
-        });
-
-        // Only allow digits and a single decimal separator (dot or comma,
-        // whichever ffmpeg's target-size math can use once normalized to a dot)
-        customSizeInput.addEventListener('input', () => {
-            let raw = customSizeInput.value.replace(',', '.').replace(/[^0-9.]/g, '');
-            const parts = raw.split('.');
-            if (parts.length > 2) raw = parts[0] + '.' + parts.slice(1).join('');
-            customSizeInput.value = raw;
-
-            const value = parseFloat(raw);
-            if (value > 0) {
-                selectedTargetSizeMB = value;
-                updateLowSizeWarning();
-            }
-        });
-
-        // Compression
-        compressBtn.addEventListener('click', async () => {
-            if (!ffmpeg.isLoaded()) {
-                alert('The compression engine is still loading — try again in a moment.');
-                return;
-            }
-            if (!selectedFile || !(videoDurationSec > 0)) return;
-            if (customSizeBtn.classList.contains('is-selected') && !(parseFloat(customSizeInput.value) > 0)) {
-                alert('Enter a target size in MB first.');
-                customSizeInput.focus();
-                return;
-            }
-
-            compressBtn.disabled = true;
-            resetBtn.disabled = true;
-            sizeControls.classList.add('opacity-40', 'pointer-events-none');
-            progressContainer.classList.remove('hidden');
-            progressBar.style.width = '0%';
-            progressPercent.innerText = '0%';
-
-            const inputExt = (selectedFile.name.match(/\\.[a-zA-Z0-9]{1,10}$/) || ['.mp4'])[0];
-            const inputName = 'input' + inputExt;
-            const outputName = 'compressed_output.mp4';
-
-            ffmpeg.setProgress(({ ratio }) => {
-                const percentage = Math.min(Math.max(Math.round(ratio * 100), 0), 100);
-                progressBar.style.width = `${percentage}%`;
-                progressPercent.innerText = `${percentage}%`;
-                progressText.innerText = percentage === 100 ? 'Wrapping up…' : 'Compressing…';
-            });
-
-            // Target bitrate math: convert target size to bits, hold back 3%
-            // for container overhead, then split between video and audio.
-            const targetSizeBits = (selectedTargetSizeMB * 1024 * 1024 * 8) * 0.97;
-            const audioBitrateK = 128; // fixed audio allocation
-            const totalTargetBitrateK = Math.floor(targetSizeBits / videoDurationSec / 1000);
-            let videoBitrateK = totalTargetBitrateK - audioBitrateK;
-
-            // Guard against implausibly low video bitrates on very short/high targets
-            if (videoBitrateK < 64) {
-                videoBitrateK = Math.floor(totalTargetBitrateK * 0.85);
-            }
-
-            // Advanced settings: frame rate, resolution and encode speed.
-            // Keyframes are held to roughly one every 2 seconds regardless
-            // of the chosen frame rate.
-            const chosenFps = fpsSelect.value;
-            const chosenResolution = resolutionSelect.value;
-            const chosenPreset = speedSelect.value;
-            const gopSize = (chosenFps === 'original' ? 30 : parseInt(chosenFps)) * 2;
-
-            const vfParts = [];
-            if (chosenResolution !== 'original') {
-                vfParts.push(`scale=-2:${chosenResolution}`);
-            }
-            if (chosenFps !== 'original') {
-                vfParts.push(`fps=${chosenFps}`);
-            }
-
-            try {
-                ffmpeg.FS('writeFile', inputName, await fetchFile(selectedFile));
-                // Single-pass encode: force one video + one audio stream and
-                // apply the chosen frame rate / resolution / encode speed.
-                // Metadata (GPS location, device model, timestamps) is
-                // dropped unless the person has turned that off.
-                const ffmpegArgs = [
-                    '-i', inputName,
-                    '-threads', '2',
-                    '-map', '0:v:0',
-                    '-map', '0:a:0?',
-                ];
-                if (removeMetadata) {
-                    ffmpegArgs.push('-map_metadata', '-1', '-map_metadata:s', '-1', '-map_chapters', '-1');
-                }
-                ffmpegArgs.push(
-                    '-b:v', `${videoBitrateK}k`,
-                    '-c:v', 'libx264',
-                    '-preset', chosenPreset,
-                    '-g', String(gopSize),
-                    '-profile:v', 'high',
-                    '-level', '4.0',
-                    '-pix_fmt', 'yuv420p',
-                );
-                if (vfParts.length > 0) {
-                    ffmpegArgs.push('-vf', vfParts.join(','));
-                }
-                ffmpegArgs.push(
-                    '-b:a', `${audioBitrateK}k`,
-                    '-c:a', 'aac',
-                    '-movflags', '+faststart',
-                    outputName
-                );
-                await ffmpeg.run(...ffmpegArgs);
-
-                const data = ffmpeg.FS('readFile', outputName);
-                const compressedBlob = new Blob([data.buffer], { type: 'video/mp4' });
-                const downloadUrl = URL.createObjectURL(compressedBlob);
-
-                downloadBtn.href = downloadUrl;
-                downloadBtn.download = `${formatSizeForFilename(selectedTargetSizeMB)}mb-compressed-${randomSuffix(8)}.mp4`;
-
-                compressBtn.classList.add('hidden');
-                compressBtn.disabled = false;
-                downloadBtn.classList.remove('hidden');
-                progressText.innerText = 'Done — ready to download';
-            } catch (err) {
-                console.error(err);
-                alert('Something went wrong during compression. Try a different file or target size, or try using another web browser.');
-                compressBtn.disabled = false;
-            } finally {
-                compressBtn.disabled = false;
-                resetBtn.disabled = false;
-                sizeControls.classList.remove('opacity-40', 'pointer-events-none');
-                // Clean up the virtual filesystem so memory doesn't build up across runs
-                removeWorkingFiles(ffmpeg, inputName, outputName);
-            }
-        });
-    </script>
+    <script src="app.js"></script>
 </body>
 </html>

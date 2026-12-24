@@ -132,6 +132,40 @@ function isTightBudget(targetMB, durationSec) {
   return durationSec > 0 ? planBitrates(targetMB, durationSec).videoK < 300 : targetMB < 4;
 }
 
+// Frames written or read by the last FFmpeg run, from its progress lines
+function lastFrameCount(logs) {
+  const counts = [...logs.lines.join('\n').matchAll(/frame=\s*(\d+)/g)];
+  return counts.length ? +counts[counts.length - 1][1] : 0;
+}
+
+// An MP4 cut off mid-write has no "moov" index, or boxes that don't add up
+function isCompleteMp4(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const found = new Set();
+  let pos = 0;
+  while (pos + 8 <= data.length) {
+    let size = view.getUint32(pos);
+    found.add(String.fromCharCode(...data.subarray(pos + 4, pos + 8)));
+    if (size === 1 && pos + 16 <= data.length) size = view.getUint32(pos + 8) * 2 ** 32 + view.getUint32(pos + 12);
+    if (size < 8) return false;
+    pos += size;
+  }
+  return pos === data.length && found.has('moov') && found.has('mdat');
+}
+
+// FFmpeg.wasm's run() resolves even when FFmpeg fails, so every result is
+// checked: the file must be complete, and must decode from start to end
+// without errors and with as many frames as were encoded.
+async function verifyVideo(ffmpeg, logs, name, data, expectedFrames) {
+  if (!isCompleteMp4(data)) return false;
+  logs.lines = [];
+  await ffmpeg.run('-hide_banner', '-i', name, '-map', '0', '-vsync', 'passthrough', '-f', 'null', '-');
+  const log = logs.lines.join('\n');
+  if (/error while decoding|invalid data|conversion failed|corrupt|concealing/i.test(log)) return false;
+  const frames = lastFrameCount(logs);
+  return frames > 0 && Math.abs(frames - expectedFrames) <= 1;
+}
+
 const PASS_LOG = 'x264pass';
 
 // Shrinks so the shorter side fits the limit, works for portrait clips,
@@ -149,7 +183,7 @@ function scaleFilter(choice, width, height) {
 
 // Encodes inputName to an MP4 of at most targetMB. Probes the input first,
 // then encodes in two passes; if x264 overshot, repeats the second pass at a
-// lower bitrate. There is no -maxrate cap: it starved busy scenes.
+// lower bitrate. The result is verified, and never returned if it's damaged. There is no -maxrate cap: it starved busy scenes.
 // opts: { inputName, outputName, targetMB, known: {duration,width,height},
 //         fpsChoice, resolutionChoice, preset, removeMetadata,
 //         onProgress(ratio, label), isCancelled() }
@@ -173,12 +207,14 @@ async function encodeToTarget(ffmpeg, logs, opts) {
 
   const vfParts = [];
   const scale = scaleFilter(opts.resolutionChoice, width, height);
-  if (scale) vfParts.push(scale);
+  // x264 needs even dimensions; screen recordings are often odd
+  vfParts.push(scale || 'crop=trunc(iw/2)*2:trunc(ih/2)*2');
   if (applyFps) vfParts.push(`fps=${chosenFps}`);
 
   const targetBytes = opts.targetMB * 1024 * 1024;
   let { audioK, videoK } = planBitrates(opts.targetMB, duration);
   let data = null;
+  let valid = false;
 
   // Everything that affects the picture must match between the two passes
   const videoArgs = () => {
@@ -189,13 +225,16 @@ async function encodeToTarget(ffmpeg, logs, opts) {
       '-g', String(gopSize),
       '-profile:v', 'high',
       '-level', '4.0',
-      '-pix_fmt', 'yuv420p'
+      '-pix_fmt', 'yuv420p',
+      // Set explicitly: the default differs per output format, and pass 2 fails
+      // if it sees a different number of frames than pass 1
+      '-vsync', 'vfr'
     ];
     if (vfParts.length > 0) args.push('-vf', vfParts.join(','));
     return args;
   };
   const input = ['-y', '-i', opts.inputName, '-threads', '2', '-map', '0:v:0'];
-  const twoPass = opts.preset !== 'ultrafast';
+  let twoPass = opts.preset !== 'ultrafast';
   const report = (from, to, label) => {
     opts.onProgress(from, label);
     ffmpeg.setProgress(({ ratio }) => {
@@ -213,8 +252,14 @@ async function encodeToTarget(ffmpeg, logs, opts) {
       if (opts.isCancelled()) return null;
     }
 
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      report(twoPass && attempt === 1 ? 0.4 : 0, 1, attempt === 1 ? 'Compressing\u2026' : 'Squeezing to fit\u2026');
+    // At most three encodes: one more if it overshot, one more if it was broken
+    let label = 'Compressing\u2026';
+    let from = twoPass ? 0.4 : 0;
+    let retriedSize = false;
+    let retriedBroken = false;
+    while (true) {
+      report(from, 1, label);
+      from = 0;
 
       const args = [...input, '-map', '0:a:0?'];
       if (opts.removeMetadata) {
@@ -224,18 +269,42 @@ async function encodeToTarget(ffmpeg, logs, opts) {
       if (twoPass) args.push('-pass', '2', '-passlogfile', PASS_LOG);
       args.push('-c:a', 'aac', '-b:a', `${audioK}k`, '-movflags', '+faststart', opts.outputName);
 
+      removeWorkingFiles(ffmpeg, opts.outputName);
+      logs.lines = [];
       await ffmpeg.run(...args);
       if (opts.isCancelled()) return null;
+      const encodedFrames = lastFrameCount(logs);
 
-      data = ffmpeg.FS('readFile', opts.outputName);
-      if (data.length <= targetBytes || attempt === 2) break;
+      try {
+        data = ffmpeg.FS('readFile', opts.outputName);
+      } catch {
+        data = new Uint8Array(0);
+      }
 
-      // Overshot: scale the video bitrate down by how far over it went
-      videoK = Math.max(Math.floor(videoK * (targetBytes / data.length) * 0.95), 16);
-      removeWorkingFiles(ffmpeg, opts.outputName);
+      if (data.length > targetBytes && !retriedSize && isCompleteMp4(data)) {
+        // Overshot: scale the video bitrate down by how far over it went
+        retriedSize = true;
+        videoK = Math.max(Math.floor(videoK * (targetBytes / data.length) * 0.95), 16);
+        label = 'Squeezing to fit\u2026';
+        continue;
+      }
+
+      ffmpeg.setProgress(() => {});
+      opts.onProgress(1, 'Checking the result\u2026');
+      valid = await verifyVideo(ffmpeg, logs, opts.outputName, data, encodedFrames);
+      if (opts.isCancelled()) return null;
+      if (valid || retriedBroken) break;
+
+      // Try once more the simplest way before giving up
+      retriedBroken = true;
+      twoPass = false;
+      label = 'Trying another way\u2026';
     }
   } finally {
     if (!opts.isCancelled()) removeWorkingFiles(ffmpeg, `${PASS_LOG}-0.log`, `${PASS_LOG}-0.log.mbtree`);
+  }
+  if (!valid) {
+    throw new Error('The compressed video came out damaged, so it was discarded. Try a different target size or encode speed.');
   }
   return { data, duration };
 }

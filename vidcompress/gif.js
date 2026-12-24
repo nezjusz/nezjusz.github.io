@@ -250,7 +250,8 @@ convertBtn.addEventListener('click', async () => {
         if (cancelled) return;
 
         const data = ffmpeg.FS('readFile', outputName);
-        if (!data.length) throw new Error('FFmpeg produced an empty file.');
+        // run() doesn't report failures; a finished GIF always ends with 0x3B
+        if (data[data.length - 1] !== 0x3B) throw new Error('The GIF came out damaged, so it was discarded. Try a shorter clip or a smaller width.');
         const blob = new Blob([data.buffer], { type: 'image/gif' });
         const url = URL.createObjectURL(blob);
 

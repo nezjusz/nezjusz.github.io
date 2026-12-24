@@ -42,7 +42,7 @@ const TRANSLATIONS = [
 
   // ---------- all tools ----------
   ['Compress', 'Kompresja'],
-  ['Bulk', 'Zbiorczo'],
+  ['Bulk', 'Wiele filmów'],
   ['Loading engine', 'Ładowanie silnika'],
   ['Engine ready', 'Silnik gotowy'],
   ['Engine failed to load', 'Nie udało się załadować silnika'],

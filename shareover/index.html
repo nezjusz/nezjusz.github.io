@@ -73,15 +73,7 @@
     margin-bottom:36px;
   }
   .brand{display:flex; align-items:center; gap:10px;}
-  .brand-mark{
-    width:34px; height:34px;
-    border-radius:9px;
-    background:linear-gradient(155deg, var(--signal), #d0605a);
-    display:flex; align-items:center; justify-content:center;
-    box-shadow:0 0 24px rgba(255,138,112,0.35);
-    flex-shrink:0;
-  }
-  .brand-mark svg{width:22px; height:22px;}
+  .brand-mark{display:block; width:40px; height:40px; flex-shrink:0;}
   .brand-name{
     font-family:var(--z-display);
     font-weight:700;
@@ -137,7 +129,7 @@
     box-shadow:0 0 40px rgba(255,138,112,0.45), inset 0 2px 6px rgba(255,255,255,0.15);
     z-index:3;
   }
-  .radar-core svg{width:22px; height:22px; color:var(--z-on-coral);}
+  .radar-core svg{width:28px; height:28px; color:var(--z-on-coral);}
   .radar-sweep{
     position:absolute; inset:0;
     border-radius:50%;
@@ -424,9 +416,7 @@
 
 <header>
   <div class="brand">
-    <div class="brand-mark">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#0a0d10" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0"/><path d="M7 12a5 5 0 0 1 10 0"/><circle cx="12" cy="12" r="1.6" fill="#0a0d10" stroke="none"/></svg>
-    </div>
+    <img class="brand-mark" src="favicon.svg" alt="">
     <div>
       <div class="brand-name">Shareover</div>
       <div class="brand-sub">peer-to-peer · in your browser</div>
@@ -446,9 +436,7 @@
       <div class="radar-ring r3"></div>
       <div class="radar-sweep idle" id="radarSweep"></div>
       <div class="radar-blip" id="radarBlip"></div>
-      <div class="radar-core">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#0a0d10" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0"/><path d="M7 12a5 5 0 0 1 10 0"/><circle cx="12" cy="12" r="1.6" fill="#0a0d10" stroke="none"/></svg>
-      </div>
+      <div class="radar-core"><svg viewBox="5 5 22 22" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="3.500" fill="currentColor"/><circle cx="16" cy="16" r="9" stroke="currentColor" stroke-width="2.500" stroke-dasharray="42.400 14.150" stroke-linecap="round"/></svg></div>
     </div>
     <h1>Send files, no app required</h1>
     <p>Send files up to 256 MiB over encrypted WebRTC. Open Shareover on both devices, then approve the pairing and each file.</p>

@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prywatność / Privacy — nezjusz</title>
-<meta name="description" content="Jakie dane przetwarza ta strona i jej narzędzia. What data this site and its tools use.">
+<script src="translations.js"></script>
+<script src="i18n.js"></script>
+<title>Prywatność — nezjusz</title>
+<meta name="description" content="Jakie dane przetwarza ta strona i jej narzędzia.">
 <meta name="theme-color" content="#251a30">
 <link rel="canonical" href="https://nezjusz.github.io/privacy.html">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -15,10 +17,10 @@
 <body>
 <header class="wrap bar">
   <a class="brand" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">nezjusz.</a>
-  <nav><a href="#pl">Polski</a><a href="#en" lang="en">English</a></nav>
+  <nav><a href="projekty.html"><svg class="ico" aria-hidden="true"><use href="icons.svg#grid"/></svg>Projekty</a><a href="licenses.html"><svg class="ico" aria-hidden="true"><use href="icons.svg#doc"/></svg>Licencje</a><button type="button" class="lang" translate="no" aria-label="Polski / English"><span>PL</span><span>EN</span></button></nav>
 </header>
 <main class="wrap">
-  <article class="prose" id="pl">
+  <article class="prose" id="pl" data-lang="pl">
     <h1>Prywatność</h1>
     <p>Ta strona nie ma kont, reklam, statystyk ani śledzących plików cookie. Nie zbieram ani nie przechowuję danych o odwiedzających. Niektóre strony łączą się jednak z usługami innych firm, które widzą wtedy Twój adres IP.</p>
     <h2>Twoje pliki</h2>
@@ -29,12 +31,12 @@
       <li><b>Shareover</b> po otwarciu łączy się z serwerem <a href="https://peerjs.com/">PeerJS</a>, który pomaga urządzeniom się odnaleźć. Przy łączeniu urządzeń używane są też serwery <a href="https://policies.google.com/privacy">Google</a> i PeerJS. Te usługi widzą Twój adres IP, a drugie urządzenie również może go zobaczyć. Pliki są przesyłane w postaci zaszyfrowanej. Jeśli bezpośrednie połączenie się nie uda, przechodzą przez serwer pośredniczący PeerJS.</li>
     </ul>
     <h2>Dane w Twojej przeglądarce</h2>
-    <p>Kerf zapisuje projekty razem z użytymi w nich plikami w Twojej przeglądarce. Nie są nigdzie wysyłane. Usuniesz je na ekranie startowym Kerfa albo czyszcząc dane tej strony w ustawieniach przeglądarki.</p>
+    <p>Kerf zapisuje projekty razem z użytymi w nich plikami w Twojej przeglądarce. Nie są nigdzie wysyłane. Usuniesz je na ekranie startowym Kerfa albo czyszcząc dane tej strony w ustawieniach przeglądarki. Jeśli wybierzesz język przyciskiem PL/EN, przeglądarka zapamięta też ten wybór.</p>
     <h2>Twoje prawa i kontakt</h2>
     <p>Za stronę odpowiada nezjusz. W sprawach prywatności napisz przez <a href="https://github.com/nezjusz">profil na GitHubie</a>. Możesz zapytać o swoje dane, poprosić o ich usunięcie lub złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. W sprawie danych, które mają wymienione wyżej firmy, skontaktuj się bezpośrednio z nimi.</p>
     <p class="date">Ostatnia zmiana: 24 grudnia 2026</p>
   </article>
-  <article class="prose" id="en" lang="en">
+  <article class="prose" id="en" lang="en" data-lang="en">
     <h1>Privacy</h1>
     <p>This site has no accounts, ads, analytics or tracking cookies. I don't collect or keep data about visitors. Some pages do connect to other companies' services, which then see your IP address.</p>
     <h2>Your files</h2>
@@ -45,7 +47,7 @@
       <li><b>Shareover</b> connects to a <a href="https://peerjs.com/">PeerJS</a> server when you open it, to help devices find each other. Pairing devices also uses <a href="https://policies.google.com/privacy">Google</a> and PeerJS servers. These services see your IP address, and the other device may see it too. Files are encrypted in transit. If a direct connection fails, they pass through a PeerJS relay.</li>
     </ul>
     <h2>Data in your browser</h2>
-    <p>Kerf saves your projects, including the files used in them, in your browser. They aren't sent anywhere. To delete them, use Kerf's start screen or clear this site's data in your browser settings.</p>
+    <p>Kerf saves your projects, including the files used in them, in your browser. They aren't sent anywhere. To delete them, use Kerf's start screen or clear this site's data in your browser settings. If you pick a language with the PL/EN button, your browser remembers that too.</p>
     <h2>Your rights and contact</h2>
     <p>nezjusz is responsible for this site. For privacy questions, get in touch through my <a href="https://github.com/nezjusz">GitHub profile</a>. You can ask about your data, ask for it to be deleted, or complain to your data protection authority (in Poland, UODO). For data held by the companies above, contact them directly.</p>
     <p class="date">Last updated: 24 December 2026</p>

@@ -40,3 +40,9 @@
   --z-display:"Unbounded",sans-serif; --z-body:"Onest",sans-serif;
   --z-mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;
 }
+/* PL/EN switch, see i18n.js */
+.lang{display:inline-flex;align-self:center;flex:none;padding:3px;border:1px solid var(--z-line);border-radius:99px;background:none;color:var(--z-muted);font:600 .75rem/1 var(--z-body);cursor:pointer}
+.lang span{padding:6px 8px;border-radius:99px}
+.lang:hover{border-color:var(--z-muted)}
+.lang:focus-visible{outline:2px solid var(--z-gold);outline-offset:1px}
+html:lang(pl) .lang span:first-child,html:lang(en) .lang span:last-child{background:var(--z-raised);color:var(--z-text)}

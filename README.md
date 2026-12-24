@@ -12,7 +12,7 @@ My portfolio and a set of small tools that run in the browser: **https://nezjusz
 | [Kerf](https://nezjusz.github.io/kerf/) | Edits video: cut, join, add text, pictures and sound |
 | [Shareover](https://nezjusz.github.io/shareover/) | Sends files between two devices over WebRTC |
 
-The video tools process files on your device and never upload them. The [privacy page](https://nezjusz.github.io/privacy.html#en) lists the services some tools contact.
+The video tools process files on your device and never upload them. The [privacy page](https://nezjusz.github.io/privacy.html) lists the services some tools contact.
 
 ## Run it locally
 
@@ -28,7 +28,8 @@ Then open http://localhost:8000.
 
 ## Layout
 
-- `index.html`, `projekty.html`: the portfolio, in Polish
+- `index.html`, `projekty.html`: the portfolio
+- `i18n.js`, `translations.js`: show every page in Polish or English, based on the browser's language or the PL/EN button. New texts go in `translations.js`
 - `theme.css`: shared colours and fonts; `site.css`: portfolio layout
 - `vidcompress/`: video tools. `media-utils.js` holds the shared encoding code, and `engine.js` runs FFmpeg in a worker
 - `kerf/`: the video editor, which shares the engine in `vidcompress/`

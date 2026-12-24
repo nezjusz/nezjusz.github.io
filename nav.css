@@ -7,12 +7,17 @@
 .z-nav [aria-current]{background:var(--z-raised);color:var(--z-text)}
 .z-nav img{display:block;width:26px;height:26px}
 .z-nav .z-nav-home{margin-right:auto;color:var(--z-text);font:700 1rem var(--z-display)}
-/* Phones: icons only, with a label on the current tool */
-@media(max-width:640px){
+/* Small screens: icons only, with a label on the current tool */
+@media(max-width:860px){
   .z-nav{gap:2px;padding-inline:10px}
   .z-nav a{padding:5px 3px}
   .z-nav [aria-current]{padding-inline:6px 10px}
   .z-nav a:not(.z-nav-home):not([aria-current]){gap:0;font-size:0}
   .z-nav .z-nav-home{font-size:.92rem}
   .z-nav-home img{display:none}
+  /* Only the other language, to save space */
+  .z-nav .lang{margin-left:2px;padding:1px}
+  .z-nav .lang span{padding:6px 5px}
+  html:lang(pl) .z-nav .lang span:first-child,html:lang(en) .z-nav .lang span:last-child{display:none}
 }
+@media(max-width:430px){.z-nav [aria-current]{gap:0;font-size:0;padding-inline:5px}}

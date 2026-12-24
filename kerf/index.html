@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../translations.js"></script>
+<script src="../i18n.js"></script>
 <title>Kerf — video editor in your browser</title>
 <meta name="description" content="Cut and join videos, then add text, pictures and sound. It runs on your device, so nothing is uploaded.">
 <link rel="canonical" href="https://nezjusz.github.io/kerf/">
@@ -30,6 +32,7 @@
   <a href="../vidcompress/gifmaker.html"><img src="../vidcompress/gif.svg" alt="">GIF</a>
   <a href="../kerf/" aria-current="page"><img src="../kerf/favicon.svg" alt="">Kerf</a>
   <a href="../shareover/"><img src="../shareover/favicon.svg" alt="">Shareover</a>
+  <button type="button" class="lang" translate="no" aria-label="Polski / English"><span>PL</span><span>EN</span></button>
 </nav>
 <header>
   <span class="logo"><img src="favicon.svg" alt="">Kerf</span>
@@ -124,7 +127,7 @@
   </section>
 </main>
 
-<footer>Runs locally via FFmpeg.wasm. No data leaves your device. <a href="../privacy.html#en">Privacy</a> · <a href="../licenses.html">Licences</a></footer>
+<footer>Runs locally via FFmpeg.wasm. No data leaves your device. <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licences</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="clipInput" accept="video/*,.mkv,.mov,.m4v" multiple hidden>
 <input type="file" id="imageInput" accept="image/*" hidden>

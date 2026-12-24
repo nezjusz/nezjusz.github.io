@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="translations.js"></script>
+<script src="i18n.js"></script>
 <title>Licences — nezjusz</title>
 <meta name="description" content="Open source software and fonts used on this site, with their licences.">
 <meta name="theme-color" content="#251a30">
@@ -15,10 +17,10 @@
 <body>
 <header class="wrap bar">
   <a class="brand" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">nezjusz.</a>
-  <nav><a href="projekty.html" lang="pl"><svg class="ico" aria-hidden="true"><use href="icons.svg#grid"/></svg>Projekty</a><a href="privacy.html#en"><svg class="ico" aria-hidden="true"><use href="icons.svg#shield"/></svg>Privacy</a></nav>
+  <nav><a href="projekty.html"><svg class="ico" aria-hidden="true"><use href="icons.svg#grid"/></svg>Projects</a><a href="privacy.html"><svg class="ico" aria-hidden="true"><use href="icons.svg#shield"/></svg>Privacy</a><button type="button" class="lang" translate="no" aria-label="Polski / English"><span>PL</span><span>EN</span></button></nav>
 </header>
 <main class="wrap">
-  <article class="prose">
+  <article class="prose" data-lang="en">
     <h1>Licences</h1>
     <p>This site uses the open source work below. Thank you to everyone who made it.</p>
     <h2>Video engine</h2>
@@ -42,7 +44,31 @@
     <h2>Trademarks</h2>
     <p>Product and company names mentioned on this site, such as Android, Discord, GitHub, OpenCode and Windows, belong to their owners. They are used only to describe what a project works with. This site isn't affiliated with or endorsed by them.</p>
   </article>
+  <article class="prose" lang="pl" data-lang="pl" hidden>
+    <h1>Licencje</h1>
+    <p>Ta strona korzysta z wymienionych niżej otwartych projektów. Dziękuję wszystkim, którzy je tworzą.</p>
+    <h2>Silnik wideo</h2>
+    <p>Narzędzia wideo używają niezmienionej kopii <a href="https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.13.0">ffmpeg.wasm core 0.13.0</a>, która zawiera <a href="https://ffmpeg.org/">FFmpeg</a> i <a href="https://www.videolan.org/developers/x264.html">x264</a>. To wolne oprogramowanie na licencji <a href="licenses/GPL-2.0.txt">GNU General Public License</a> w wersji 2 lub nowszej, bez żadnej gwarancji. Możesz je kopiować, zmieniać i udostępniać na tych warunkach.</p>
+    <p>Kod źródłowy: <a href="https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.13.0">repozytorium v0.13.0</a> zawiera skrypty budowania, a jego <a href="https://github.com/ffmpegwasm/ffmpeg.wasm/blob/v0.13.0/Dockerfile">Dockerfile</a> wskazuje dokładne źródła FFmpeg, x264 i pozostałych bibliotek. Jeśli coś będzie niedostępne, napisz przez mój <a href="https://github.com/nezjusz">profil na GitHubie</a>.</p>
+    <p>Zawiera też LAME i FriBidi (<a href="licenses/LGPL-2.1.txt">LGPL</a>) oraz <a href="licenses/ffmpeg-core-libraries.txt">inne biblioteki</a> z własnymi informacjami. <span lang="en">Portions of this software are copyright The FreeType Project (<a href="https://freetype.org/">freetype.org</a>). All rights reserved.</span></p>
+    <h2>Biblioteki</h2>
+    <ul>
+      <li><b>ffmpeg.wasm – kod pomocniczy</b>, vidcompress/ffmpeg-core.js: <a href="licenses/ffmpeg.wasm-MIT.txt">MIT</a></li>
+      <li><b>Tailwind CSS 4.3.3</b>, vidcompress/utilities.css: <a href="licenses/tailwind-MIT.txt">MIT</a></li>
+      <li><b>PeerJS 1.5.5</b>, vendor/peerjs-1.5.5.min.js: <a href="licenses/peerjs-MIT.txt">MIT</a></li>
+      <li><b>webrtc-adapter</b>, część PeerJS: <a href="licenses/webrtc-adapter-BSD-3-Clause.txt">BSD-3-Clause</a></li>
+      <li><b>sdp</b>, część PeerJS: <a href="licenses/sdp-MIT.txt">MIT</a></li>
+      <li><b>EventEmitter3</b>, część PeerJS: <a href="licenses/eventemitter3-MIT.txt">MIT</a></li>
+      <li><b>MessagePack dla JavaScriptu</b>, część PeerJS: <a href="licenses/msgpack-ISC.txt">ISC</a></li>
+      <li><b>peerjs-js-binarypack</b>, część PeerJS: <a href="licenses/peerjs-binarypack.txt">MIT</a></li>
+      <li><b>QRCode.js</b>, vendor/qrcode-1.0.0.min.js: <a href="licenses/qrcodejs-MIT.txt">MIT</a></li>
+    </ul>
+    <h2>Czcionki</h2>
+    <p>Wszystkie czcionki są na licencji SIL Open Font License 1.1: <a href="fonts/unbounded-OFL.txt">Unbounded</a>, <a href="fonts/onest-OFL.txt">Onest</a>.</p>
+    <h2>Znaki towarowe</h2>
+    <p>Nazwy produktów i firm wymienione na tej stronie, takie jak Android, Discord, GitHub, OpenCode i Windows, należą do ich właścicieli. Służą tylko do opisania, z czym działa dany projekt. Ta strona nie jest z nimi powiązana ani przez nich wspierana.</p>
+  </article>
 </main>
-<footer><div class="wrap bar"><b>nezjusz.</b><nav><a href="privacy.html#en"><svg class="ico" aria-hidden="true"><use href="icons.svg#shield"/></svg>Privacy</a><a href="https://github.com/nezjusz"><svg class="ico" aria-hidden="true"><use href="icons.svg#code"/></svg>GitHub</a></nav></div></footer>
+<footer><div class="wrap bar"><b>nezjusz.</b><nav><a href="privacy.html"><svg class="ico" aria-hidden="true"><use href="icons.svg#shield"/></svg>Privacy</a><a href="https://github.com/nezjusz"><svg class="ico" aria-hidden="true"><use href="icons.svg#code"/></svg>GitHub profile</a></nav></div></footer>
 </body>
 </html>

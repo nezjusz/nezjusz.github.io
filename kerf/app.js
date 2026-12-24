@@ -213,7 +213,7 @@
         problems.push(e.message);
       }
     }
-    if (problems.length) toast(problems.join(' '));
+    if (problems.length) toast(problems.map(i18n.t).join(' '));
     if (!added) return;
     const first = $('editor').hidden;
     if (first) {
@@ -788,6 +788,7 @@
     panel.append(title);
     if (clip) {
       title.textContent = clip.src.name;
+      title.translate = false;
       const mute = document.createElement('label');
       mute.className = 'check';
       const box = document.createElement('input');
@@ -1319,7 +1320,7 @@
     if (exporting) return;
     stop();
     await save();
-    if (unsaved && !confirm('This project isn’t saved. Close it anyway?')) return;
+    if (unsaved && !confirm(i18n.t('This project isn’t saved. Close it anyway?'))) return;
     unsaved = false;
     const sources = new Set(history.flatMap(h => [...h.clips, ...h.overlays]).map(item => item.src).filter(Boolean));
     for (const { el, url, kind } of sources) {
@@ -1389,10 +1390,10 @@
       const openButton = addNode(row, 'button', 'project');
       openButton.type = 'button';
       addNode(openButton, 'b', '', p.name);
-      addNode(openButton, 'span', '', `${formatDuration(p.length)}, edited ${new Date(p.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
+      addNode(openButton, 'span', '', `${formatDuration(p.length)}, edited ${new Date(p.updated).toLocaleString(i18n.lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
       openButton.addEventListener('click', () => openProject(p.id));
       const removeButton = button('Delete', async () => {
-        if (!confirm(`Delete “${p.name}” from this browser? Your original files stay where they are.`)) return;
+        if (!confirm(i18n.t(`Delete “${p.name}” from this browser? Your original files stay where they are.`))) return;
         try { await projectStore.remove(p.id); } catch { toast('The project couldn’t be deleted.'); }
         listProjects();
       });
@@ -1402,7 +1403,7 @@
   }
 
   $('projectName').addEventListener('change', () => {
-    project.name = $('projectName').value.trim() || 'Untitled';
+    project.name = $('projectName').value.trim() || i18n.t('Untitled');
     $('projectName').value = project.name;
     scheduleSave();
   });
@@ -1428,7 +1429,7 @@
   $('addText').addEventListener('click', async () => {
     stop();
     await document.fonts.load(`600 40px Onest`);
-    addOverlay('text', { text: 'Your text', fontSize: 80, color: '#ffffff', background: 'none', backgroundColor: '#251a30' });
+    addOverlay('text', { text: i18n.t('Your text'), fontSize: 80, color: '#ffffff', background: 'none', backgroundColor: '#251a30' });
     const box = $('inspector').querySelector('textarea');
     box.focus();
     box.select();

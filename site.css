@@ -1,0 +1,41 @@
+/* Portfolio pages (index.html, projekty.html). Colours and fonts: theme.css */
+*{box-sizing:border-box}
+body{margin:0;background:var(--z-bg);color:var(--z-text);font:400 1.0625rem/1.55 var(--z-body)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--z-display);font-weight:500;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(2rem,4.6vw,3.9rem);font-weight:600}
+h2{font-size:clamp(1.35rem,2.4vw,1.9rem)}
+h3{font-size:1.05rem}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--z-gold);outline-offset:3px}
+.wrap{max-width:1160px;margin:auto;padding-inline:clamp(18px,4vw,40px)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-block:20px}
+.brand{font:700 1.35rem var(--z-display);text-decoration:none}
+nav{display:flex;gap:22px}
+nav a{text-decoration:none;padding-block:6px}
+nav a:hover,nav [aria-current]{text-decoration:underline;text-decoration-color:var(--z-coral);text-decoration-thickness:2px;text-underline-offset:.35em}
+.hero{display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(28px,6vw,80px);align-items:center;padding-block:clamp(28px,5vw,64px)}
+.hero p{max-width:44ch;margin-block:20px 28px;color:var(--z-muted);font-size:1.15rem}
+.shot{height:440px;overflow:hidden;border-radius:28px;background:linear-gradient(#5c3560,#e0705f);padding:28px 28px 0;display:grid;justify-items:center;align-items:start}
+.shot img{display:block;width:250px;height:auto;border-radius:16px 16px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;font-weight:600;padding:12px 22px;border:2px solid var(--z-coral);border-radius:99px;background:var(--z-coral);color:var(--z-on-coral);text-decoration:none}
+.btn:hover{background:var(--z-coral-hover);border-color:var(--z-coral-hover)}
+.btn.alt{background:none;color:var(--z-text);border-color:var(--z-line)}
+.btn.alt:hover{border-color:var(--z-text)}
+section{padding-block:34px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 20px;margin-bottom:22px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tool{display:block;text-decoration:none;background:var(--z-panel);border-radius:28px;padding:24px;transition:background .15s}
+.tool:hover{background:var(--z-raised)}
+.tool p{color:var(--z-muted);margin-top:10px}
+.repos{list-style:none;margin:0;padding:0}
+.repos li>*{display:grid;grid-template-columns:18rem 1fr 7rem;gap:20px;align-items:baseline;padding:16px 0;border-top:1px solid var(--z-line);text-decoration:none}
+.repos b{font:500 .95rem var(--z-display);overflow-wrap:anywhere}
+.repos span{color:var(--z-muted)}
+.repos a:hover b{text-decoration:underline}
+.page-title{padding-block:clamp(24px,5vw,56px) 10px}
+footer{border-top:1px solid var(--z-line);margin-top:30px}
+@media(max-width:900px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.repos li>*{grid-template-columns:15rem 1fr 6rem}}
+@media(max-width:700px){.hero,.tools{grid-template-columns:1fr}.shot{height:340px}.repos li>*{grid-template-columns:1fr;gap:3px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

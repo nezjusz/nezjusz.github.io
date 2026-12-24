@@ -1,10 +1,7 @@
 // vidcompress: single-file compressor. Shared helpers live in media-utils.js.
 const { createFFmpeg, fetchFile } = FFmpeg;
 
-const ffmpeg = createFFmpeg({
-    corePath: new URL('ffmpeg-core.js', document.location.href).href,
-    log: false
-});
+const ffmpeg = createFFmpeg();
 const logs = captureLogs(ffmpeg);
 
 // DOM references
@@ -269,7 +266,7 @@ compressBtn.addEventListener('click', async () => {
     setProgress(0, 'Reading video\u2026');
 
     try {
-        ffmpeg.FS('writeFile', inputName, await fetchFile(file));
+        await ffmpeg.FS('writeFile', inputName, await fetchFile(file));
         const result = await encodeToTarget(ffmpeg, logs, {
             inputName,
             outputName,
@@ -321,7 +318,7 @@ compressBtn.addEventListener('click', async () => {
             showError('Compression cancelled.');
         } else {
             // Free the virtual filesystem so memory doesn't build up across runs
-            removeWorkingFiles(ffmpeg, inputName, outputName);
+            await removeWorkingFiles(ffmpeg, inputName, outputName);
         }
     }
 });

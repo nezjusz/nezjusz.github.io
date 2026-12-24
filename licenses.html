@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licences — nezjusz</title>
+<meta name="description" content="Open source software and fonts used on this site, with their licences.">
+<meta name="theme-color" content="#251a30">
+<link rel="canonical" href="https://nezjusz.github.io/licenses.html">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="wrap bar">
+  <a class="brand" href="index.html">nezjusz.</a>
+  <nav><a href="projekty.html" lang="pl">Projekty</a><a href="privacy.html#en">Privacy</a></nav>
+</header>
+<main class="wrap">
+  <article class="prose">
+    <h1>Licences</h1>
+    <p>This site uses the open source work below. Thank you to everyone who made it.</p>
+    <h2>Video engine</h2>
+    <p>The video tools run an unmodified copy of the <a href="https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.13.0">ffmpeg.wasm core 0.13.0</a>, which contains <a href="https://ffmpeg.org/">FFmpeg</a> and <a href="https://www.videolan.org/developers/x264.html">x264</a>. It is free software under the <a href="licenses/GPL-2.0.txt">GNU General Public License</a>, version 2 or later, and comes with no warranty. You may copy, change and share it under those terms.</p>
+    <p>Source code: the <a href="https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.13.0">v0.13.0 repository</a> has the build scripts, and its <a href="https://github.com/ffmpegwasm/ffmpeg.wasm/blob/v0.13.0/Dockerfile">Dockerfile</a> links the exact source of FFmpeg, x264 and the other libraries. If any of it is unavailable, ask through my <a href="https://github.com/nezjusz">GitHub profile</a>.</p>
+    <p>It also includes LAME and FriBidi (<a href="licenses/LGPL-2.1.txt">LGPL</a>), and <a href="licenses/ffmpeg-core-libraries.txt">other libraries</a> with their own notices. Portions of this software are copyright The FreeType Project (<a href="https://freetype.org/">freetype.org</a>). All rights reserved.</p>
+    <h2>Libraries</h2>
+    <ul>
+      <li><b>ffmpeg.wasm wrapper code</b>, vidcompress/ffmpeg-core.js: <a href="licenses/ffmpeg.wasm-MIT.txt">MIT</a></li>
+      <li><b>Tailwind CSS 4.3.3</b>, vidcompress/utilities.css: <a href="licenses/tailwind-MIT.txt">MIT</a></li>
+      <li><b>PeerJS 1.5.5</b>, vendor/peerjs-1.5.5.min.js: <a href="licenses/peerjs-MIT.txt">MIT</a></li>
+      <li><b>webrtc-adapter</b>, inside PeerJS: <a href="licenses/webrtc-adapter-BSD-3-Clause.txt">BSD-3-Clause</a></li>
+      <li><b>sdp</b>, inside PeerJS: <a href="licenses/sdp-MIT.txt">MIT</a></li>
+      <li><b>EventEmitter3</b>, inside PeerJS: <a href="licenses/eventemitter3-MIT.txt">MIT</a></li>
+      <li><b>MessagePack for JavaScript</b>, inside PeerJS: <a href="licenses/msgpack-ISC.txt">ISC</a></li>
+      <li><b>peerjs-js-binarypack</b>, inside PeerJS: <a href="licenses/peerjs-binarypack.txt">MIT</a></li>
+      <li><b>QRCode.js</b>, vendor/qrcode-1.0.0.min.js: <a href="licenses/qrcodejs-MIT.txt">MIT</a></li>
+    </ul>
+    <h2>Fonts</h2>
+    <p>All fonts are under the SIL Open Font License 1.1: <a href="fonts/unbounded-OFL.txt">Unbounded</a>, <a href="fonts/onest-OFL.txt">Onest</a>, <a href="fonts/space-grotesk-OFL.txt">Space Grotesk</a>, <a href="fonts/jetbrains-mono-OFL.txt">JetBrains Mono</a>, <a href="fonts/inter-OFL.txt">Inter</a>.</p>
+    <h2>Trademarks</h2>
+    <p>Product and company names mentioned on this site, such as Android, Discord, GitHub, Google, Gmail, Netflix, OpenCode, Reddit, Windows, X and YouTube, belong to their owners. They are used only to describe compatibility or link to a service. This site isn't affiliated with or endorsed by them.</p>
+  </article>
+</main>
+<footer><div class="wrap bar"><b>nezjusz.</b><nav><a href="privacy.html#en">Privacy</a><a href="https://github.com/nezjusz">GitHub</a></nav></div></footer>
+</body>
+</html>

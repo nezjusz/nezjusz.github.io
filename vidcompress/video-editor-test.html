@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-vWkbZTCpZz5MehJOMU1egk6xcdM0pdokPC5zdlpyNmc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-VhKm40+7rMmlKS27I7TUWCLyXSejRCiLwr0qxEUGlx8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Kerf — on-device video cutter</title>
 <link rel="icon" type="image/svg+xml" href="kerf.svg">
-<script src="coi-serviceworker.js"></script>
 <link rel="stylesheet" href="../fonts/kerf.css">
 <style>
   :root{
@@ -610,7 +609,7 @@
 <input type="file" id="ovVideoInput" accept="video/*">
 <input type="file" id="ovAudioInput" accept="audio/*">
 
-<script src="ffmpeg.min.js"></script>
+<script src="engine.js"></script>
 <script src="media-utils.js"></script>
 <script>
 (() => {
@@ -1875,8 +1874,6 @@
   async function ensureFFmpeg() {
     if (ffmpeg?.isLoaded()) return ffmpeg;
     ffmpeg = createFFmpeg({
-      log: false,
-      corePath: new URL('ffmpeg-core.js', document.location.href).href,
       logger: ({ message }) => {
         ffmpegMessages.push(message);
         if (ffmpegMessages.length > 12) ffmpegMessages.shift();
@@ -1895,7 +1892,7 @@
 
   exportBtn.addEventListener('click', async () => {
     if (!clips.length) return;
-    if (!window.FFmpeg) { alert('ffmpeg.min.js was not found next to this file.'); return; }
+    if (!window.FFmpeg) { alert('engine.js was not found next to this file.'); return; }
     exportBtn.disabled = true;
     progressWrap.classList.add('active');
     resultWrap.classList.remove('active');
@@ -1935,7 +1932,7 @@
         const outputName = `seg${i}.mp4`;
         workingFiles.add(inputName);
         workingFiles.add(outputName);
-        ff.FS('writeFile', inputName, await fetchFile(c.file));
+        await ff.FS('writeFile', inputName, await fetchFile(c.file));
 
         const dur = (c.outPoint - c.inPoint).toFixed(3);
         const ss = c.inPoint.toFixed(3);
@@ -1953,17 +1950,15 @@
           } else {
             args.push('-map', '0:v:0', '-map', '0:a:0', '-af', 'apad');
           }
-          // -threads 1 sidesteps a "function signature mismatch" crash the
-          // multi-threaded ffmpeg.wasm core hits on some filter chains.
           args.push('-t', dur, '-threads', '1', '-vf', normalizeVf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-ac', '2', '-ar', '44100');
         } else {
           args.push('-t', dur, '-c:v', 'copy');
           if (effMute) { args.push('-an'); } else { args.push('-c:a', 'copy'); }
         }
         args.push(outputName);
-        await ff.run(...args);
+        if (await ff.run(...args) !== 0) throw new Error('FFmpeg could not finish this step.');
         segmentNames.push(outputName);
-        removeWorkingFiles(ff, inputName);
+        await removeWorkingFiles(ff, inputName);
       }
 
       progressLabel.textContent = 'Joining clips…';
@@ -1973,21 +1968,21 @@
       if (segmentNames.length === 1) {
         baseName = segmentNames[0];
         if (baseName !== 'base.mp4') {
-          try { ff.FS('unlink', 'base.mp4'); } catch (e) {}
-          ff.FS('rename', baseName, 'base.mp4');
+          try { await ff.FS('unlink', 'base.mp4'); } catch (e) {}
+          await ff.FS('rename', baseName, 'base.mp4');
           baseName = 'base.mp4';
         }
       } else {
         const listContent = segmentNames.map(n => `file '${n}'`).join('\n');
         workingFiles.add('list.txt');
-        ff.FS('writeFile', 'list.txt', new TextEncoder().encode(listContent));
+        await ff.FS('writeFile', 'list.txt', new TextEncoder().encode(listContent));
         const concatArgs = ['-f', 'concat', '-safe', '0', '-i', 'list.txt'];
         // Segments are already normalized (and given matching audio
         // streams, real or silent) above, so the join itself can always be
         // a plain stream copy — fast, and avoids re-encoding twice.
         concatArgs.push('-c', 'copy');
         concatArgs.push(baseName);
-        await ff.run(...concatArgs);
+        if (await ff.run(...concatArgs) !== 0) throw new Error('FFmpeg could not finish this step.');
       }
 
       let outName = baseName;
@@ -2008,7 +2003,7 @@
         await muxOverlays(ff, videoName, baseName, outName, audioOverlays, workingFiles, mute);
       }
 
-      const data = ff.FS('readFile', outName);
+      const data = await ff.FS('readFile', outName);
       const blob = new Blob([data.buffer], { type: 'video/mp4' });
       if (exportObjectUrl) { try { URL.revokeObjectURL(exportObjectUrl); } catch (e) {} }
       exportObjectUrl = URL.createObjectURL(blob);
@@ -2023,7 +2018,7 @@
       progressLabel.textContent = 'Export failed — see console for details.';
       setStatus('error', 'Render failed');
     } finally {
-      if (ff) removeWorkingFiles(ff, ...workingFiles);
+      if (ff) await removeWorkingFiles(ff, ...workingFiles);
       exportBtn.disabled = false;
       if (statusPill.classList.contains('status-init')) setStatus('ready', 'Engine ready');
     }
@@ -2031,14 +2026,14 @@
 
   async function hasAudio(ff, filename) {
     const probe = 'audio-probe.wav';
-    removeWorkingFiles(ff, probe);
+    await removeWorkingFiles(ff, probe);
     try {
       await ff.run('-i', filename, '-vn', '-map', '0:a:0?', '-t', '0.05', '-ar', '8000', '-ac', '1', probe);
-      return ff.FS('stat', probe).size > 0;
+      return (await ff.FS('stat', probe)).size > 0;
     } catch {
       return false;
     } finally {
-      removeWorkingFiles(ff, probe);
+      await removeWorkingFiles(ff, probe);
     }
   }
 
@@ -2057,9 +2052,9 @@
       if (!(duration > 0)) continue;
       const name = `overlay-audio-${inputIndex}${extOf(layer.name)}`;
       workingFiles.add(name);
-      ff.FS('writeFile', name, await fetchFile(layer.file));
+      await ff.FS('writeFile', name, await fetchFile(layer.file));
       if (layer.type === 'video' && !await hasAudio(ff, name)) {
-        removeWorkingFiles(ff, name);
+        await removeWorkingFiles(ff, name);
         continue;
       }
       args.push('-ss', String(layer.inPoint), '-t', String(duration), '-i', name);
@@ -2078,7 +2073,7 @@
     else if (!mute) args.push('-map', `${baseIndex}:a:0?`, '-c:a', 'copy');
     if (video === base) args.push('-c:v', 'copy');
     else args.push('-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '20');
-    await ff.run(...args, '-t', String(total), output);
+    if (await ff.run(...args, '-t', String(total), output) !== 0) throw new Error('FFmpeg could not finish this step.');
   }
 
   // ---------- overlay compositing (bake overlays into the exported video) ----------
@@ -2155,7 +2150,7 @@
   async function compositeOverlays(ff, baseName, videoName, W, H, fps) {
     const total = totalDuration();
     const s = H / Math.max(1, (previewFrame && previewFrame.clientHeight) || H);
-    const baseData = ff.FS('readFile', baseName);
+    const baseData = await ff.FS('readFile', baseName);
     const baseUrl = URL.createObjectURL(new Blob([baseData], { type: 'video/mp4' }));
     const baseVid = document.createElement('video');
     baseVid.muted = baseVid.playsInline = true;
@@ -2221,7 +2216,7 @@
       await recorded;
       if (!chunks.length) throw new Error('The overlay recording is empty.');
       const vidFile = await fetchFile(new Blob(chunks, { type: mimeType }));
-      ff.FS('writeFile', videoName, vidFile);
+      await ff.FS('writeFile', videoName, vidFile);
     } finally {
       clearTimeout(deadline);
       cancelAnimationFrame(frame);
@@ -2269,7 +2264,7 @@
   // stall on the first click. Non-fatal if it fails here — export retries.
   (async () => {
     if (!window.FFmpeg) {
-      setStatus('error', 'ffmpeg.min.js not found');
+      setStatus('error', 'engine.js not found');
       return;
     }
     setStatus('init', 'Loading engine');

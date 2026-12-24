@@ -72,9 +72,9 @@ function releaseDownload(link) {
   link.removeAttribute('href');
 }
 
-function removeWorkingFiles(ffmpeg, ...names) {
+async function removeWorkingFiles(ffmpeg, ...names) {
   for (const name of names) {
-    try { ffmpeg.FS('unlink', name); } catch {}
+    try { await ffmpeg.FS('unlink', name); } catch {}
   }
 }
 
@@ -153,13 +153,12 @@ function isCompleteMp4(data) {
   return pos === data.length && found.has('moov') && found.has('mdat');
 }
 
-// FFmpeg.wasm's run() resolves even when FFmpeg fails, so every result is
-// checked: the file must be complete, and must decode from start to end
+// Every result is checked before it's offered as a download: the file must be complete, and must decode from start to end
 // without errors and with as many frames as were encoded.
 async function verifyVideo(ffmpeg, logs, name, data, expectedFrames) {
   if (!isCompleteMp4(data)) return false;
   logs.lines = [];
-  await ffmpeg.run('-hide_banner', '-i', name, '-map', '0', '-vsync', 'passthrough', '-f', 'null', '-');
+  await ffmpeg.run('-hide_banner', '-i', name, '-map', '0', '-fps_mode', 'passthrough', '-f', 'null', '-');
   const log = logs.lines.join('\n');
   if (/error while decoding|invalid data|conversion failed|corrupt|concealing/i.test(log)) return false;
   const frames = lastFrameCount(logs);
@@ -228,7 +227,7 @@ async function encodeToTarget(ffmpeg, logs, opts) {
       '-pix_fmt', 'yuv420p',
       // Set explicitly: the default differs per output format, and pass 2 fails
       // if it sees a different number of frames than pass 1
-      '-vsync', 'vfr'
+      '-fps_mode', 'vfr'
     ];
     if (vfParts.length > 0) args.push('-vf', vfParts.join(','));
     return args;
@@ -269,14 +268,14 @@ async function encodeToTarget(ffmpeg, logs, opts) {
       if (twoPass) args.push('-pass', '2', '-passlogfile', PASS_LOG);
       args.push('-c:a', 'aac', '-b:a', `${audioK}k`, '-movflags', '+faststart', opts.outputName);
 
-      removeWorkingFiles(ffmpeg, opts.outputName);
+      await removeWorkingFiles(ffmpeg, opts.outputName);
       logs.lines = [];
       await ffmpeg.run(...args);
       if (opts.isCancelled()) return null;
       const encodedFrames = lastFrameCount(logs);
 
       try {
-        data = ffmpeg.FS('readFile', opts.outputName);
+        data = await ffmpeg.FS('readFile', opts.outputName);
       } catch {
         data = new Uint8Array(0);
       }
@@ -301,7 +300,7 @@ async function encodeToTarget(ffmpeg, logs, opts) {
       label = 'Trying another way\u2026';
     }
   } finally {
-    if (!opts.isCancelled()) removeWorkingFiles(ffmpeg, `${PASS_LOG}-0.log`, `${PASS_LOG}-0.log.mbtree`);
+    if (!opts.isCancelled()) await removeWorkingFiles(ffmpeg, `${PASS_LOG}-0.log`, `${PASS_LOG}-0.log.mbtree`);
   }
   if (!valid) {
     throw new Error('The compressed video came out damaged, so it was discarded. Try a different target size or encode speed.');

@@ -4,9 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const pages = ['index.html', 'projekty.html', 'privacy.html'];
-for (const directory of ['airdock', 'clipforge', 'epickeysimulator', 'homepage',
-  'spotifydatapackage', 'tiktokdataorganiser', 'undertaleweb', 'vidcompress']) {
+const pages = ['index.html', 'projekty.html', 'privacy.html', 'licenses.html'];
+for (const directory of ['airdock', 'clipforge', 'homepage', 'vidcompress']) {
   for (const file of readdirSync(path.join(root, directory))) {
     if (file.endsWith('.html')) pages.push(directory + '/' + file);
   }
@@ -20,7 +19,7 @@ for (const page of pages) {
     .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes))
     .map(([, , script]) => "'sha256-" + createHash('sha256').update(script).digest('base64') + "'");
   const ffmpeg = page.startsWith('vidcompress/');
-  const wasm = ffmpeg || page.startsWith('undertaleweb/');
+  const wasm = ffmpeg;
   const connect = ["'self'"];
   if (ffmpeg) connect.push('blob:');
   if (page.startsWith('airdock/')) connect.push('https://0.peerjs.com', 'wss://0.peerjs.com');

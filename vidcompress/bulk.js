@@ -1,10 +1,7 @@
 // bulkcompress: queue of up to 10 videos. Shared helpers live in media-utils.js.
 const { createFFmpeg, fetchFile } = FFmpeg;
 
-const ffmpeg = createFFmpeg({
-    corePath: new URL('ffmpeg-core.js', document.location.href).href,
-    log: false
-});
+const ffmpeg = createFFmpeg();
 const logs = captureLogs(ffmpeg);
 
 const MAX_QUEUE_SIZE = 10;
@@ -385,7 +382,7 @@ async function compressQueueItem(item, fileIndex, totalCount) {
 
     try {
         onProgress(0, 'Reading video\u2026');
-        ffmpeg.FS('writeFile', inputName, await fetchFile(item.file));
+        await ffmpeg.FS('writeFile', inputName, await fetchFile(item.file));
         const result = await encodeToTarget(ffmpeg, logs, {
             inputName,
             outputName,
@@ -412,7 +409,7 @@ async function compressQueueItem(item, fileIndex, totalCount) {
         item.status = 'error';
         item.errorMessage = err && err.message && !/^ffmpeg/i.test(err.message) ? err.message : null;
     } finally {
-        if (!cancelled) removeWorkingFiles(ffmpeg, inputName, outputName);
+        if (!cancelled) await removeWorkingFiles(ffmpeg, inputName, outputName);
         updateItemStatusText(item);
     }
 }

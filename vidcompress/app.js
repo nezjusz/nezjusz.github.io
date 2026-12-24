@@ -69,12 +69,13 @@ function clearError() {
 }
 
 function updateLowSizeWarning() {
-    lowSizeWarning.classList.toggle('hidden', !(selectedTargetSizeMB < 4));
+    lowSizeWarning.classList.toggle('hidden', !isTightBudget(selectedTargetSizeMB, videoInfo.duration));
 }
 
 // durationSec is optional: called once with just the file size, then again
 // once the clip's duration is known.
 function updateSizeWarning(file, durationSec) {
+    updateLowSizeWarning();
     const isLarge = file.size > LARGE_FILE_BYTES;
     const isLong = typeof durationSec === 'number' && durationSec > LONG_CLIP_SECONDS;
 

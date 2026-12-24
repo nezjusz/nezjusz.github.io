@@ -74,7 +74,9 @@ function clearError() {
 }
 
 function updateLowSizeWarning() {
-    lowSizeWarning.classList.toggle('hidden', !(selectedTargetSizeMB < 4));
+    lowSizeWarning.classList.toggle('hidden', !(queue.length
+        ? queue.some(item => isTightBudget(selectedTargetSizeMB, item.info.duration))
+        : isTightBudget(selectedTargetSizeMB, 0)));
 }
 
 // Shows or hides the large-file / long-clip warning across the whole queue
@@ -125,6 +127,7 @@ function refreshCompressButtonState() {
 function refreshControls() {
     updateQueueCount();
     updateQueueSizeWarning();
+    updateLowSizeWarning();
     updateCompressButtonLabel();
     refreshCompressButtonState();
 }

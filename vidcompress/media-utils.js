@@ -126,6 +126,14 @@ function planBitrates(targetMB, durationSec) {
   return { audioK, videoK: Math.max(totalK - audioK, 20) };
 }
 
+// True when a target leaves so little data per second that the picture will
+// visibly suffer. Falls back to the size alone until the length is known.
+function isTightBudget(targetMB, durationSec) {
+  return durationSec > 0 ? planBitrates(targetMB, durationSec).videoK < 300 : targetMB < 4;
+}
+
+const PASS_LOG = 'x264pass';
+
 // Shrinks so the shorter side fits the limit, works for portrait clips,
 // and never upscales.
 function scaleFilter(choice, width, height) {
@@ -140,7 +148,8 @@ function scaleFilter(choice, width, height) {
 }
 
 // Encodes inputName to an MP4 of at most targetMB. Probes the input first,
-// then encodes; if x264 overshot, encodes once more at a lower bitrate.
+// then encodes in two passes; if x264 overshot, repeats the second pass at a
+// lower bitrate. There is no -maxrate cap: it starved busy scenes.
 // opts: { inputName, outputName, targetMB, known: {duration,width,height},
 //         fpsChoice, resolutionChoice, preset, removeMetadata,
 //         onProgress(ratio, label), isCancelled() }
@@ -171,38 +180,62 @@ async function encodeToTarget(ffmpeg, logs, opts) {
   let { audioK, videoK } = planBitrates(opts.targetMB, duration);
   let data = null;
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const label = attempt === 1 ? 'Compressing\u2026' : 'Squeezing to fit\u2026';
-    opts.onProgress(0, label);
-    ffmpeg.setProgress(({ ratio }) => opts.onProgress(ratio, ratio >= 1 ? 'Wrapping up\u2026' : label));
-
-    const args = ['-i', opts.inputName, '-threads', '2', '-map', '0:v:0', '-map', '0:a:0?'];
-    if (opts.removeMetadata) {
-      args.push('-map_metadata', '-1', '-map_metadata:s', '-1', '-map_chapters', '-1');
-    }
-    args.push(
+  // Everything that affects the picture must match between the two passes
+  const videoArgs = () => {
+    const args = [
       '-c:v', 'libx264',
       '-b:v', `${videoK}k`,
-      '-maxrate', `${videoK}k`,
-      '-bufsize', `${videoK * 2}k`,
       '-preset', opts.preset,
       '-g', String(gopSize),
       '-profile:v', 'high',
       '-level', '4.0',
       '-pix_fmt', 'yuv420p'
-    );
+    ];
     if (vfParts.length > 0) args.push('-vf', vfParts.join(','));
-    args.push('-c:a', 'aac', '-b:a', `${audioK}k`, '-movflags', '+faststart', opts.outputName);
+    return args;
+  };
+  const input = ['-y', '-i', opts.inputName, '-threads', '2', '-map', '0:v:0'];
+  const twoPass = opts.preset !== 'ultrafast';
+  const report = (from, to, label) => {
+    opts.onProgress(from, label);
+    ffmpeg.setProgress(({ ratio }) => {
+      const done = Math.min(Math.max(ratio || 0, 0), 1);
+      opts.onProgress(from + (to - from) * done, done >= 1 && to === 1 ? 'Wrapping up\u2026' : label);
+    });
+  };
 
-    await ffmpeg.run(...args);
-    if (opts.isCancelled()) return null;
+  try {
+    // Pass 1 only measures the video, so pass 2 can give busy scenes more of
+    // the budget and calm ones less. "Fastest" skips it.
+    if (twoPass) {
+      report(0, 0.4, 'Analysing\u2026');
+      await ffmpeg.run(...input, ...videoArgs(), '-pass', '1', '-passlogfile', PASS_LOG, '-an', '-f', 'null', '-');
+      if (opts.isCancelled()) return null;
+    }
 
-    data = ffmpeg.FS('readFile', opts.outputName);
-    if (data.length <= targetBytes || attempt === 2) break;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      report(twoPass && attempt === 1 ? 0.4 : 0, 1, attempt === 1 ? 'Compressing\u2026' : 'Squeezing to fit\u2026');
 
-    // Overshot: scale the video bitrate down by how far over it went
-    videoK = Math.max(Math.floor(videoK * (targetBytes / data.length) * 0.95), 16);
-    removeWorkingFiles(ffmpeg, opts.outputName);
+      const args = [...input, '-map', '0:a:0?'];
+      if (opts.removeMetadata) {
+        args.push('-map_metadata', '-1', '-map_metadata:s', '-1', '-map_chapters', '-1');
+      }
+      args.push(...videoArgs());
+      if (twoPass) args.push('-pass', '2', '-passlogfile', PASS_LOG);
+      args.push('-c:a', 'aac', '-b:a', `${audioK}k`, '-movflags', '+faststart', opts.outputName);
+
+      await ffmpeg.run(...args);
+      if (opts.isCancelled()) return null;
+
+      data = ffmpeg.FS('readFile', opts.outputName);
+      if (data.length <= targetBytes || attempt === 2) break;
+
+      // Overshot: scale the video bitrate down by how far over it went
+      videoK = Math.max(Math.floor(videoK * (targetBytes / data.length) * 0.95), 16);
+      removeWorkingFiles(ffmpeg, opts.outputName);
+    }
+  } finally {
+    if (!opts.isCancelled()) removeWorkingFiles(ffmpeg, `${PASS_LOG}-0.log`, `${PASS_LOG}-0.log.mbtree`);
   }
   return { data, duration };
 }

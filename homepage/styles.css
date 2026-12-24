@@ -472,19 +472,32 @@ button:focus-visible {
   position: fixed;
   left: 1.5rem;
   bottom: 1.5rem;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 2.5px;
-  color: var(--muted);
-  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   z-index: 100;
-  user-select: none;
-  transition: color 0.15s;
 }
 
-.brand-mark:hover {
-  color: var(--teal);
+.brand-mark a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 10px;
+  transition: opacity 0.15s;
+}
+
+.brand-mark img { display: block; width: 28px; height: 28px; }
+.brand-mark .brand-home { margin-right: 6px; }
+.brand-mark .brand-home:hover { color: var(--teal); }
+.brand-mark .brand-tool { opacity: 0.75; }
+.brand-mark .brand-tool:hover, .brand-mark .brand-tool:focus-visible { opacity: 1; }
+
+@media (max-width: 760px) {
+  .brand-mark .brand-tool { display: none; }
 }
 
 /* Quick Links */
@@ -969,6 +982,8 @@ body:not(.bg-auto) .sky-orb {
 /* Responsive */
 @media (max-width: 560px) {
   .container {
+    height: auto;
+    min-height: 100%;
     padding: 1rem;
   }
 
@@ -997,13 +1012,16 @@ body:not(.bg-auto) .sky-orb {
   }
 
   .notes,
-  .notes-toggle,
-  .brand-mark {
+  .notes-toggle {
     right: 1rem;
     bottom: 1rem;
   }
 
+  /* Below the content, so it never covers it */
   .brand-mark {
-    left: 1rem;
+    position: static;
+    order: 1;
+    align-self: flex-start;
+    margin-top: 1rem;
   }
 }

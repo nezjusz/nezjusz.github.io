@@ -21,6 +21,7 @@
 <script src="../vendor/peerjs-1.5.5.min.js"></script>
 <script src="../vendor/qrcode-1.0.0.min.js"></script>
 <link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../nav.css">
 <style>
   :root{
     --bg: var(--z-bg);
@@ -56,6 +57,9 @@
   @media (prefers-reduced-motion: reduce){
     *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
   }
+
+  /* Undo the body padding so the bar spans the page */
+  .z-nav{margin:-32px -20px 28px;}
 
   /* ---------- Header ---------- */
   header{
@@ -405,6 +409,15 @@
 </style>
 </head>
 <body>
+<nav class="z-nav" aria-label="nezjusz">
+  <a class="z-nav-home" href="../index.html"><img src="../favicon.svg" alt="">nezjusz.</a>
+  <a href="../vidcompress/"><img src="../vidcompress/favicon.svg" alt="">Compress</a>
+  <a href="../vidcompress/bulkcompress.html"><img src="../vidcompress/bulk.svg" alt="">Bulk</a>
+  <a href="../vidcompress/gifmaker.html"><img src="../vidcompress/gif.svg" alt="">GIF</a>
+  <a href="../shareover/" aria-current="page"><img src="../shareover/favicon.svg" alt="">Shareover</a>
+  <a href="../homepage/"><img src="../homepage/favicon.svg" alt="">Start page</a>
+</nav>
+
 
 <header>
   <div class="brand">

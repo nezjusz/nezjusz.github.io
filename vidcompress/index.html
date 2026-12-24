@@ -23,6 +23,7 @@
     <!-- Tailwind CSS (utility layer) -->
     <link rel="stylesheet" href="utilities.css">
     <link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../nav.css">
     <link rel="stylesheet" href="shared.css">
 
 
@@ -260,6 +261,15 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-amber-400/30 selection:text-white antialiased overflow-x-hidden">
+<nav class="z-nav" aria-label="nezjusz">
+  <a class="z-nav-home" href="../index.html"><img src="../favicon.svg" alt="">nezjusz.</a>
+  <a href="../vidcompress/" aria-current="page"><img src="../vidcompress/favicon.svg" alt="">Compress</a>
+  <a href="../vidcompress/bulkcompress.html"><img src="../vidcompress/bulk.svg" alt="">Bulk</a>
+  <a href="../vidcompress/gifmaker.html"><img src="../vidcompress/gif.svg" alt="">GIF</a>
+  <a href="../shareover/"><img src="../shareover/favicon.svg" alt="">Shareover</a>
+  <a href="../homepage/"><img src="../homepage/favicon.svg" alt="">Start page</a>
+</nav>
+
 
 
     <!-- Header -->
@@ -274,10 +284,6 @@
             <span class="text-lg font-semibold tracking-tight">vidcompress</span>
         </div>
         <div class="flex items-center gap-3">
-            <nav class="hidden sm:flex items-center gap-1" aria-label="Other tools">
-                <a href="bulkcompress.html" class="nav-link">Bulk</a>
-                <a href="gifmaker.html" class="nav-link">GIF</a>
-            </nav>
             <div id="loadingStatus" class="status-badge status-init" role="status">
                 <span class="dot"></span>
                 Loading engine

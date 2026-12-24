@@ -1,0 +1,18 @@
+/* Bar shown at the top of every tool. Colours and fonts: theme.css */
+.z-nav{box-sizing:border-box;flex-shrink:0;align-self:stretch;display:flex;align-items:center;gap:6px;padding:8px clamp(12px,3vw,24px);background:var(--z-deep);border-bottom:1px solid var(--z-line);font:500 .9rem/1.2 var(--z-body);overflow-x:auto;scrollbar-width:none}
+.z-nav::-webkit-scrollbar{display:none}
+.z-nav a{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:6px 12px 6px 7px;border-radius:99px;color:var(--z-muted);text-decoration:none;white-space:nowrap}
+.z-nav a:hover{background:var(--z-panel);color:var(--z-text)}
+.z-nav a:focus-visible{outline:2px solid var(--z-gold);outline-offset:-2px}
+.z-nav [aria-current]{background:var(--z-raised);color:var(--z-text)}
+.z-nav img{display:block;width:26px;height:26px}
+.z-nav .z-nav-home{margin-right:auto;color:var(--z-text);font:700 1rem var(--z-display)}
+/* Phones: icons only, with a label on the current tool */
+@media(max-width:640px){
+  .z-nav{gap:2px;padding-inline:10px}
+  .z-nav a{padding:5px 3px}
+  .z-nav [aria-current]{padding-inline:6px 10px}
+  .z-nav a:not(.z-nav-home):not([aria-current]){gap:0;font-size:0}
+  .z-nav .z-nav-home{font-size:.92rem}
+  .z-nav-home img{display:none}
+}

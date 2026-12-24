@@ -1,17 +1,5 @@
 /* Styles shared by vidcompress, bulkcompress and gifmaker */
 
-/* Header links to the sibling tools */
-.nav-link {
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-    letter-spacing: 0;
-    color: var(--text-dim);
-    padding: 0.35rem 0.55rem;
-    border-radius: 999px;
-    transition: color 0.15s ease, background 0.15s ease;
-}
-.nav-link:hover { color: var(--text); background: var(--panel); }
-
 /* Drop zone states */
 .drop-zone { transition: background 0.2s ease, border-color 0.2s ease; }
 .drop-zone:hover, .drop-zone:focus-visible { background: var(--z-raised) !important; outline: none; }

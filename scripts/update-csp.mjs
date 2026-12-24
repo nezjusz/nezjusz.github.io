@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const pages = ['index.html', 'projekty.html'];
+const pages = ['index.html', 'projekty.html', 'privacy.html'];
 for (const directory of ['airdock', 'clipforge', 'epickeysimulator', 'homepage',
   'spotifydatapackage', 'tiktokdataorganiser', 'undertaleweb', 'vidcompress']) {
   for (const file of readdirSync(path.join(root, directory))) {
@@ -28,8 +28,8 @@ for (const page of pages) {
   const policy = [
     "default-src 'none'",
     ["script-src 'self'", ...(ffmpeg ? ['blob:'] : []), ...(wasm ? ["'wasm-unsafe-eval'"] : []), ...hashes].join(' '),
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     'connect-src ' + connect.join(' '),

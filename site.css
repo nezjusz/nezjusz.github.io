@@ -35,6 +35,13 @@ section{padding-block:34px}
 .repos span{color:var(--z-muted)}
 .repos a:hover b{text-decoration:underline}
 .page-title{padding-block:clamp(24px,5vw,56px) 10px}
+.prose{max-width:70ch;padding-block:clamp(24px,5vw,56px)}
+.prose+.prose{border-top:1px solid var(--z-line)}
+.prose h2{font-size:1.25rem;margin:34px 0 10px}
+.prose h1+p{margin-top:20px}
+.prose ul{margin:0;padding-left:1.2em}
+.prose li+li{margin-top:12px}
+.prose .date{margin-top:28px;color:var(--z-muted)}
 footer{border-top:1px solid var(--z-line);margin-top:30px}
 @media(max-width:900px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.repos li>*{grid-template-columns:15rem 1fr 6rem}}
 @media(max-width:700px){.hero,.tools{grid-template-columns:1fr}.shot{height:340px}.repos li>*{grid-template-columns:1fr;gap:3px}}

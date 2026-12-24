@@ -2,14 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-MWRcnACaAB3Eq4X9EQoCH7tVvuFGsOb5L/5Ny13FhQk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-MWRcnACaAB3Eq4X9EQoCH7tVvuFGsOb5L/5Ny13FhQk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#11101a" />
   <title>Undertale Web Player</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../fonts/undertale.css">
   <link rel="stylesheet" href="style.css?v=game-controls" />
   <script>
     window.coi = {
@@ -25,6 +23,7 @@
     <section id="upload-screen" class="screen active">
       <header class="launcher-header">
         <a class="home-link" href="../"><span aria-hidden="true">←</span> Home</a>
+        <a class="home-link" style="margin-left:auto" href="../privacy.html#en">Privacy</a>
       </header>
       <main class="launcher">
         <div class="hero">

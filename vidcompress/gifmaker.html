@@ -3,7 +3,7 @@
 <head>
     <script src="coi-serviceworker.js"></script>
     <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>gifmaker // Local Video to GIF</title>
     <meta name="description" content="Trim, crop and resize a clip into a GIF. It runs on your device, so nothing is uploaded.">
@@ -335,7 +335,7 @@
     </main>
 
     <footer class="text-center py-6 text-xs mono max-w-xl mx-auto w-full border-t" style="color: var(--text-dim); border-color: var(--line);">
-        Runs locally via FFmpeg.wasm. No data leaves your device.
+        Runs locally via FFmpeg.wasm. No data leaves your device. <a href="../privacy.html#en" style="color:inherit;text-decoration:underline">Privacy</a>
     </footer>
 
     <script src="gif.js"></script>

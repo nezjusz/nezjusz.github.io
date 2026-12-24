@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pages = ['index.html', 'projekty.html', 'privacy.html', 'licenses.html'];
-for (const directory of ['shareover', 'clipforge', 'vidcompress']) {
+for (const directory of ['shareover', 'vidcompress']) {
   for (const file of readdirSync(path.join(root, directory))) {
     if (file.endsWith('.html')) pages.push(directory + '/' + file);
   }

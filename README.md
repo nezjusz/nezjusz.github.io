@@ -10,7 +10,6 @@ My portfolio and a set of small tools that run in the browser: **https://nezjusz
 | [Bulk compressor](https://nezjusz.github.io/vidcompress/bulkcompress.html) | Compresses several videos in one go |
 | [GIF maker](https://nezjusz.github.io/vidcompress/gifmaker.html) | Turns a clip into a GIF |
 | [Shareover](https://nezjusz.github.io/shareover/) | Sends files between two devices over WebRTC |
-| [Simple Homepage](https://nezjusz.github.io/homepage/) | A start page with search, weather and notes |
 
 The video tools process files on your device and never upload them. The [privacy page](https://nezjusz.github.io/privacy.html#en) lists the services some tools contact.
 

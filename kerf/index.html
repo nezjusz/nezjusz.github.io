@@ -33,6 +33,11 @@
 </nav>
 <header>
   <span class="logo"><img src="favicon.svg" alt="">Kerf</span>
+  <div class="project-bar" id="projectBar" hidden>
+    <input id="projectName" aria-label="Project name" maxlength="80">
+    <span id="saveState" role="status"></span>
+    <button type="button" class="btn" id="closeProject">All projects</button>
+  </div>
   <div id="status" class="status-badge status-init" role="status"><span class="dot"></span> Loading engine</div>
 </header>
 
@@ -42,6 +47,11 @@
     <strong>Drop videos here, or <em>browse</em></strong>
     <span>Cut and join clips, then add text, pictures and sound. Nothing is uploaded.</span>
   </button>
+  <section id="saved" hidden>
+    <h2>Your projects</h2>
+    <ul id="projects"></ul>
+    <p class="hint">Saved only in this browser. Clearing its site data deletes them.</p>
+  </section>
 </main>
 
 <main id="editor" hidden>
@@ -122,6 +132,7 @@
 <input type="file" id="audioInput" accept="audio/*" hidden>
 <script src="../vidcompress/engine.js"></script>
 <script src="../vidcompress/media-utils.js"></script>
+<script src="storage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -12,8 +12,9 @@
 
   // ---------- project ----------
   // source:  an imported file. { file, url, name, duration, width, height, el, thumbs, wave }
-  // clip:    { id, src, inPoint, outPoint, muted }, played one after another
+  // clip:    { id, src, inPoint, outPoint, muted, fadeIn, fadeOut }, played one after another
   // overlay: { id, type, track, start, duration, x, y, scale, rotate, opacity, keys, ... }
+  //          fadeIn, fadeOut in seconds, like clips
   //          keys: [{ t, x, y, scale, rotate, opacity }], t counted from the overlay's start
   let clips = [];
   let overlays = [];
@@ -25,6 +26,9 @@
   let nextId = 1;
 
   const newId = () => 'i' + nextId++;
+  // How visible (or loud) something is while it fades: 0 to 1
+  const fadeLevel = (item, local, length) =>
+    (item.fadeIn ? clamp(local / item.fadeIn, 0, 1) : 1) * (item.fadeOut ? clamp((length - local) / item.fadeOut, 0, 1) : 1);
   const clipLength = c => c.outPoint - c.inPoint;
   const clipsLength = () => clips.reduce((sum, c) => sum + clipLength(c), 0);
   const totalLength = () => overlays.reduce((end, o) => Math.max(end, o.start + o.duration), clipsLength());
@@ -64,11 +68,18 @@
 
   // Call after every finished edit
   function commit() {
+    // Trimming can leave a fade longer than what it belongs to
+    for (const item of [...clips, ...overlays]) {
+      const length = item.duration ?? clipLength(item);
+      item.fadeIn = Math.min(item.fadeIn, length);
+      item.fadeOut = Math.min(item.fadeOut, length);
+    }
     history = history.slice(Math.max(0, historyPos - 99), historyPos + 1);
     history.push(snapshot());
     historyPos = history.length - 1;
     $('result').hidden = true;
     refresh();
+    scheduleSave();
   }
 
   function travel(step) {
@@ -80,6 +91,7 @@
     if (!selectedClip() && !selectedOverlay()) selected = null;
     $('result').hidden = true;
     refresh();
+    scheduleSave();
   }
 
   // ---------- files ----------
@@ -103,11 +115,11 @@
   }
 
   // kind: 'video', 'audio' or 'image'
-  async function openSource(file, kind) {
+  async function openSource(file, kind, id = crypto.randomUUID()) {
     if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name} is larger than 2 GB.`);
     const url = URL.createObjectURL(file);
     const el = kind === 'image' ? new Image() : document.createElement(kind);
-    const source = { file, url, kind, el, name: file.name, duration: 0, width: 0, height: 0, thumbs: [], wave: null };
+    const source = { id, file, url, kind, el, name: file.name, duration: 0, width: 0, height: 0, thumbs: [], wave: null };
     try {
       if (kind === 'image') {
         await loadElement(el, url, 'load');
@@ -193,7 +205,7 @@
       try {
         const src = await openSource(file, 'video');
         $('videos').append(src.el);
-        const clip = { id: newId(), src, inPoint: 0, outPoint: src.duration, muted: false };
+        const clip = { id: newId(), src, inPoint: 0, outPoint: src.duration, muted: false, fadeIn: 0, fadeOut: 0 };
         clips.push(clip);
         if (!added++) selected = clip.id;
         makePreviews(src);
@@ -204,9 +216,10 @@
     if (problems.length) toast(problems.join(' '));
     if (!added) return;
     const first = $('editor').hidden;
-    $('start').hidden = true;
-    $('editor').hidden = false;
-    if (first) fitZoom();
+    if (first) {
+      project = { id: crypto.randomUUID(), name: clips[0].src.name.replace(/\.[^.]+$/, '') };
+      showEditor();
+    }
     commit();
   }
 
@@ -222,7 +235,7 @@
     const duration = props.duration || Math.max(0.5, Math.min(4, clipsLength() - start));
     const overlay = {
       id: newId(), type, track: freeLayer(start, duration), start, duration,
-      x: 0.5, y: 0.5, scale: 1, rotate: 0, opacity: 1, keys: [], ...props,
+      x: 0.5, y: 0.5, scale: 1, rotate: 0, opacity: 1, fadeIn: 0, fadeOut: 0, keys: [], ...props,
     };
     overlays.push(overlay);
     selected = overlay.id;
@@ -300,11 +313,11 @@
     return { w: width + pad * 2, h: lines.length * size * 1.25 + pad, lines, size };
   }
 
-  function drawOverlay(ctx, o, t, W, H) {
+  function drawOverlay(ctx, o, t, W, H, withFade = true) {
     const state = stateAt(o, t);
     const { w, h, lines, size } = layout(o, state, W, H);
     ctx.save();
-    ctx.globalAlpha = clamp(state.opacity, 0, 1);
+    ctx.globalAlpha = clamp(state.opacity, 0, 1) * (withFade ? fadeLevel(o, t - o.start, o.duration) : 1);
     ctx.translate(state.x * W, state.y * H);
     ctx.rotate(state.rotate * Math.PI / 180);
     if (o.type === 'text') {
@@ -379,6 +392,9 @@
     }
     if (hit) {
       const want = hit.clip.inPoint + (time - hit.start);
+      const level = fadeLevel(hit.clip, time - hit.start, clipLength(hit.clip));
+      video.style.opacity = level;
+      video.volume = level;
       video.muted = muted || hit.clip.muted || $('muteAll').checked;
       // While playing, the video itself is the clock, so only jump on a new clip
       if (playing ? shownClip !== hit.clip.id && Math.abs(video.currentTime - want) > 0.1 : Math.abs(video.currentTime - want) > 0.001) {
@@ -396,7 +412,7 @@
       const want = o.inPoint + time - o.start;
       if (Math.abs(el.currentTime - want) > (playing ? 0.25 : 0.001)) el.currentTime = want;
       el.muted = muted || $('muteAll').checked || o.volume === 0;
-      el.volume = o.volume;
+      el.volume = o.volume * fadeLevel(o, time - o.start, o.duration);
       if (playing && el.paused) el.play().catch(() => {});
       if (!playing) el.pause();
     }
@@ -504,6 +520,11 @@
     block.title = name;
     return block;
   }
+  function addFades(block, item) {
+    for (const [side, length] of [['l', item.fadeIn], ['r', item.fadeOut]]) {
+      if (length) addNode(block, 'i', 'fade ' + side).style.width = length * pxPerSec + 'px';
+    }
+  }
   function addGrips(block) {
     addNode(block, 'i', 'grip l').dataset.edge = 'start';
     addNode(block, 'i', 'grip r').dataset.edge = 'end';
@@ -542,6 +563,7 @@
         const { path, width } = wavePath(clip);
         block.insertAdjacentHTML('beforeend', `<svg class="wave" viewBox="0 0 ${width} 2" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>`);
       }
+      addFades(block, clip);
       addNode(block, 'span', 'name', clip.src.name);
       addGrips(block);
       start += length;
@@ -554,6 +576,7 @@
         const name = o.type === 'text' ? o.text : o.name;
         const block = makeBlock(layer, o, o.start, o.duration, name);
         block.classList.add('t-' + o.type);
+        addFades(block, o);
         addNode(block, 'span', 'name', name);
         for (const key of o.keys) addNode(block, 'i', 'key').style.left = key.t * pxPerSec + 'px';
         addGrips(block);
@@ -571,7 +594,7 @@
     seekTo(time);
   }
 
-  const canCopy = () => clips.length === 1 && !overlays.length && $('resolution').value === '0';
+  const canCopy = () => clips.length === 1 && !overlays.length && !clips[0].fadeIn && !clips[0].fadeOut && $('resolution').value === '0';
   function updateControls() {
     $('undoBtn').disabled = historyPos <= 0;
     $('redoBtn').disabled = historyPos >= history.length - 1;
@@ -580,7 +603,7 @@
     $('fastRow').hidden = !canCopy();
     // Nothing may change while an export is reading the project
     for (const part of document.querySelectorAll('.viewer, .timeline, #inspector')) part.inert = exporting;
-    for (const id of ['resolution', 'quality', 'muteAll', 'fast']) $(id).disabled = exporting;
+    for (const id of ['resolution', 'quality', 'muteAll', 'fast', 'closeProject']) $(id).disabled = exporting;
     const { W, H } = outputSize(+$('resolution').value);
     $('outputInfo').textContent = clips.length ? `${W} × ${H}, ${formatTime(totalLength())}` : 'Add a clip to export.';
   }
@@ -686,7 +709,8 @@
       const local = time - o.start;
       if (local < MIN_LENGTH || local > o.duration - MIN_LENGTH) { toast('Move the playhead inside the selected item to split it.'); return; }
       const cut = { t: 0, ...Object.fromEntries(KEY_PROPS.map(p => [p, stateAt(o, time)[p]])) };
-      const second = { ...o, id: newId(), start: time, duration: o.duration - local };
+      const second = { ...o, id: newId(), start: time, duration: o.duration - local, fadeIn: 0 };
+      o.fadeOut = 0;
       if (o.inPoint !== undefined) second.inPoint = o.inPoint + local;
       if (o.keys.length) {
         second.keys = [cut, ...o.keys.filter(k => k.t > local).map(k => ({ ...k, t: k.t - local }))];
@@ -699,7 +723,8 @@
       const hit = clipAt(time);
       const at = hit && hit.clip.inPoint + time - hit.start;
       if (!hit || at - hit.clip.inPoint < MIN_LENGTH || hit.clip.outPoint - at < MIN_LENGTH) { toast('Move the playhead inside a clip to split it.'); return; }
-      const second = { ...hit.clip, id: newId(), inPoint: at };
+      const second = { ...hit.clip, id: newId(), inPoint: at, fadeIn: 0 };
+      hit.clip.fadeOut = 0;
       hit.clip.outPoint = at;
       clips.splice(clips.indexOf(hit.clip) + 1, 0, second);
       selected = second.id;
@@ -751,6 +776,7 @@
     return node;
   }
   const seconds = v => (+v.toFixed(2)).toString();
+  const fadeFields = item => pair(secondsField('Fade in (s)', 'fadeIn', item.fadeIn), secondsField('Fade out (s)', 'fadeOut', item.fadeOut));
   const secondsField = (label, prop, value) => field(label, prop, seconds(value), { type: 'number', min: 0, step: 0.1 });
 
   function renderInspector() {
@@ -771,9 +797,18 @@
       mute.append(box, ' Mute this clip');
       panel.append(
         pair(secondsField('Starts at (s)', 'inPoint', clip.inPoint), secondsField('Ends at (s)', 'outPoint', clip.outPoint)),
+        fadeFields(clip),
         mute,
         hint(`Uses ${seconds(clipLength(clip))} s of ${seconds(clip.src.duration)} s. Drag the ends on the timeline to trim, or drag the clip to move it.`)
       );
+      if (clips.length > 1) panel.append(button('Fade between all clips', () => {
+        clips.forEach((c, i) => {
+          const length = Math.min(0.5, clipLength(c) / 2);
+          if (i > 0) c.fadeIn = length;
+          if (i < clips.length - 1) c.fadeOut = length;
+        });
+        commit();
+      }));
       return;
     }
     if (!o) {
@@ -795,7 +830,7 @@
         o.background === 'none' ? label : pair(label, field('Background colour', 'backgroundColor', o.backgroundColor, { type: 'color' }))
       );
     } else panel.append(hint(o.name));
-    panel.append(pair(secondsField('Appears at (s)', 'start', o.start), secondsField('Lasts (s)', 'duration', o.duration)));
+    panel.append(pair(secondsField('Appears at (s)', 'start', o.start), secondsField('Lasts (s)', 'duration', o.duration)), fadeFields(o));
     if (o.type === 'video' || o.type === 'audio') {
       panel.append(field('Volume', 'volume', o.volume, { type: 'range', min: 0, max: 1, step: 0.05 }));
     }
@@ -842,6 +877,7 @@
     else if (prop === 'outPoint') item.outPoint = clamp(value, item.inPoint + MIN_LENGTH, item.src.duration);
     else if (prop === 'start') item.start = clamp(value, 0, 36000);
     else if (prop === 'duration') item.duration = clamp(value, MIN_LENGTH, timed ? item.src.duration - item.inPoint : 36000);
+    else if (prop === 'fadeIn' || prop === 'fadeOut') item[prop] = clamp(value, 0, clip ? clipLength(clip) : item.duration);
     else if (prop === 'fontSize') item.fontSize = clamp(value, 10, 400);
     else if (prop === 'volume') item.volume = clamp(value, 0, 1);
     else if (prop === 'scale') setState(item, { scale: clamp(value / 100, 0.05, 5) });
@@ -980,6 +1016,14 @@
     return { x, y, w: Math.max(2, Math.ceil(clamp(right, 0, W) - x)), h: Math.max(2, Math.ceil(clamp(bottom, 0, H) - y)) };
   }
 
+  // FFmpeg's version of fadeLevel. extra: ':alpha=1' fades to see-through, not black
+  function fadeFilters(filter, item, length, extra = '') {
+    const steps = [];
+    if (item.fadeIn) steps.push(`${filter}=t=in:st=0:d=${item.fadeIn.toFixed(4)}${extra}`);
+    if (item.fadeOut) steps.push(`${filter}=t=out:st=${Math.max(0, length - item.fadeOut).toFixed(4)}:d=${item.fadeOut.toFixed(4)}${extra}`);
+    return steps;
+  }
+
   // Renders frames [from, to) of the timeline: one clip, or black after the last
   // one, with the overlays on top. Working clip by clip keeps memory use low.
   async function renderPart(job, part, name) {
@@ -996,7 +1040,7 @@
     try {
       if (part.clip) {
         input('-ss', part.clip.inPoint.toFixed(4), '-t', (frames / fps + 0.5).toFixed(4), '-i', paths.get(part.clip.src));
-        filters.push(`[0:v:0]fps=${fps}:start_time=0,scale=${W}:${H}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,tpad=stop=-1:stop_mode=clone[v0]`);
+        filters.push(`[0:v:0]fps=${fps}:start_time=0,scale=${W}:${H}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,tpad=stop=-1:stop_mode=clone${fadeFilters('fade', part.clip, clipLength(part.clip)).map(x => ',' + x).join('')}[v0]`);
       } else {
         input('-f', 'lavfi', '-i', `color=black:s=${W}x${H}:r=${fps}`);
         filters.push('[0:v]setsar=1,format=yuv420p[v0]');
@@ -1011,6 +1055,12 @@
         const from = ((first - part.from - 0.5) / fps).toFixed(4);
         const until = ((end - part.from - 0.5) / fps).toFixed(4);
         const shift = `setpts=PTS-STARTPTS+${((first - part.from) / fps).toFixed(5)}/TB`;
+        // Fades count from the overlay's own start, which may be in an earlier part
+        const local = first / fps - o.start;
+        const fades = fadeFilters('fade', o, o.duration, ':alpha=1');
+        const fadeAndShift = fades.length
+          ? `setpts=PTS-STARTPTS+${local.toFixed(5)}/TB,${fades.join(',')},setpts=PTS+${((first - part.from) / fps - local).toFixed(5)}/TB`
+          : shift;
         const next = 'v' + count;
         const label = 'o' + count;
 
@@ -1021,7 +1071,7 @@
           const steps = [`fps=${fps}:start_time=0`, `scale=${Math.max(2, Math.round(w))}:${Math.max(2, Math.round(h))}`, 'setsar=1', 'format=rgba'];
           if (o.opacity < 1) steps.push(`colorchannelmixer=aa=${o.opacity}`);
           if (o.rotate % 360) steps.push(`rotate=${o.rotate}*PI/180:ow=rotw(${o.rotate}*PI/180):oh=roth(${o.rotate}*PI/180):c=none`);
-          filters.push(`[${index}:v:0]${steps.join(',')},${shift}[${label}]`);
+          filters.push(`[${index}:v:0]${steps.join(',')},${fadeAndShift}[${label}]`);
           filters.push(`[${last}][${label}]overlay=x=${(o.x * W).toFixed(2)}-w/2:y=${(o.y * H).toFixed(2)}-h/2:enable='between(t,${from},${until})':eof_action=repeat[${next}]`);
         } else {
           // Everything else is drawn by the same code as the preview
@@ -1042,15 +1092,18 @@
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, area.w, area.h);
             ctx.translate(-area.x, -area.y);
-            drawOverlay(ctx, o, times[i], W, H);
+            drawOverlay(ctx, o, times[i], W, H, moving);
             const blob = photo ? await toBlob(canvas, 'image/webp', 0.92) : await toBlob(canvas, 'image/png');
             const file = `${pattern}-${String(i).padStart(5, '0')}.${extension}`;
             await ffmpeg.FS('writeFile', file, await FFmpeg.fetchFile(blob));
             temporary.push(file);
             if (moving && i % 10 === 0) setProgress(job.progress(part.from), `Drawing the animation (${i} of ${times.length})…`);
           }
-          const index = moving ? input('-framerate', String(fps), '-i', `${pattern}-%05d.${extension}`) : input('-i', temporary[temporary.length - 1]);
-          filters.push(moving ? `[${index}:v]${shift}[${label}]` : `[${index}:v]null[${label}]`);
+          const still = temporary[temporary.length - 1];
+          const index = moving ? input('-framerate', String(fps), '-i', `${pattern}-%05d.${extension}`)
+            : fades.length ? input('-loop', '1', '-framerate', String(fps), '-t', ((end - first) / fps).toFixed(4), '-i', still)
+              : input('-i', still);
+          filters.push(`[${index}:v]${moving ? shift : fades.length ? 'format=rgba,' + fadeAndShift : 'null'}[${label}]`);
           filters.push(`[${last}][${label}]overlay=x=${area.x}:y=${area.y}:enable='between(t,${from},${until})':eof_action=repeat[${next}]`);
         }
         last = next;
@@ -1077,18 +1130,18 @@
     const parts = [];
     let start = 0;
     for (const clip of clips) {
-      if (!clip.muted) parts.push({ src: clip.src, from: clip.inPoint, length: clipLength(clip), start, volume: 1 });
+      if (!clip.muted) parts.push({ src: clip.src, from: clip.inPoint, length: clipLength(clip), start, volume: 1, fadeIn: clip.fadeIn, fadeOut: clip.fadeOut });
       start += clipLength(clip);
     }
     for (const o of overlays) {
-      if ((o.type === 'video' || o.type === 'audio') && o.volume > 0) parts.push({ src: o.src, from: o.inPoint, length: o.duration, start: o.start, volume: o.volume });
+      if ((o.type === 'video' || o.type === 'audio') && o.volume > 0) parts.push({ src: o.src, from: o.inPoint, length: o.duration, start: o.start, volume: o.volume, fadeIn: o.fadeIn, fadeOut: o.fadeOut });
     }
     const audible = parts.filter(p => job.info.get(p.src).audio);
     if (!audible.length) return false;
     const inputs = ['-f', 'lavfi', '-t', length.toFixed(4), '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000'];
     const filters = audible.map((p, i) => {
       inputs.push('-ss', p.from.toFixed(4), '-t', p.length.toFixed(4), '-i', job.paths.get(p.src));
-      return `[${i + 1}:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${p.length.toFixed(4)},volume=${p.volume},adelay=${Math.round(p.start * 1000)}:all=1[a${i + 1}]`;
+      return `[${i + 1}:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${p.length.toFixed(4)},${fadeFilters('afade', p, p.length).map(x => x + ',').join('')}volume=${p.volume},adelay=${Math.round(p.start * 1000)}:all=1[a${i + 1}]`;
     });
     filters.push(`[0:a]${audible.map((_, i) => `[a${i + 1}]`).join('')}amix=inputs=${audible.length + 1}:duration=first:normalize=0,alimiter=limit=0.98:level=0[mix]`);
     await run(job.logs, ...inputs, '-filter_complex', filters.join(';'), '-map', '[mix]', '-c:a', 'aac', '-b:a', '192k', 'sound.m4a');
@@ -1177,10 +1230,9 @@
       downloadUrl = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
       const link = $('download');
       link.href = downloadUrl;
-      link.download = outputFileName(clips[0].src.name, 'edit', 'mp4');
+      link.download = outputFileName(project.name + '.mp4', 'edit', 'mp4');
       $('resultInfo').textContent = `${link.download}, ${formatMB(data.length)}`;
       $('result').hidden = false;
-      saved = historyPos;
     } catch (error) {
       if (!cancelled) {
         console.error(error);
@@ -1210,9 +1262,155 @@
     loadEngine().catch(() => {});
   });
 
+  // ---------- saving ----------
+  let project = null; // { id, name }
+  let unsaved = false;
+  let saveTimer = null;
+  let saving = Promise.resolve();
+
+  function scheduleSave() {
+    if (!project) return;
+    unsaved = true;
+    $('saveState').textContent = 'Saving…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 700);
+  }
+
+  function save() {
+    clearTimeout(saveTimer);
+    saving = saving.then(async () => {
+      if (!unsaved || !project) return;
+      unsaved = false;
+      const pack = ({ src, ...item }) => ({ ...item, file: src && src.id });
+      const media = new Map();
+      for (const { src } of [...clips, ...overlays]) if (src) media.set(src.id, src.file);
+      const { clips: savedClips, overlays: savedOverlays } = snapshot();
+      try {
+        await projectStore.save({
+          ...project, updated: Date.now(), length: totalLength(),
+          data: {
+            clips: savedClips.map(pack), overlays: savedOverlays.map(pack), nextId,
+            settings: { resolution: $('resolution').value, quality: $('quality').value, silent: $('muteAll').checked },
+          },
+        }, media);
+        if (!unsaved) $('saveState').textContent = 'Saved in this browser';
+      } catch (error) {
+        console.error(error);
+        unsaved = true;
+        $('saveState').textContent = 'Not saved';
+        toast(error && error.name === 'QuotaExceededError'
+          ? 'There isn’t enough space in this browser to save the project. Export it before you close this tab.'
+          : 'The project couldn’t be saved. Export it before you close this tab.');
+      }
+    });
+    return saving;
+  }
+
+  function showEditor() {
+    $('start').hidden = true;
+    $('editor').hidden = false;
+    $('projectBar').hidden = false;
+    $('projectName').value = project.name;
+    fitZoom();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+
+  async function closeProject() {
+    if (exporting) return;
+    stop();
+    await save();
+    if (unsaved && !confirm('This project isn’t saved. Close it anyway?')) return;
+    unsaved = false;
+    const sources = new Set(history.flatMap(h => [...h.clips, ...h.overlays]).map(item => item.src).filter(Boolean));
+    for (const { el, url, kind } of sources) {
+      if (kind !== 'image') { el.pause(); el.removeAttribute('src'); el.load(); }
+      el.remove();
+      URL.revokeObjectURL(url);
+    }
+    project = null;
+    clips = [];
+    overlays = [];
+    selected = shownVideo = shownClip = null;
+    time = 0;
+    history = [snapshot()];
+    historyPos = 0;
+    $('result').hidden = $('exportError').hidden = true;
+    $('editor').hidden = $('projectBar').hidden = true;
+    $('start').hidden = false;
+    listProjects();
+  }
+
+  async function openProject(id) {
+    const list = $('projects');
+    list.inert = true;
+    const opened = [];
+    try {
+      const { project: stored, media } = await projectStore.load(id);
+      const kinds = new Map(stored.data.clips.map(c => [c.file, 'video']));
+      for (const o of stored.data.overlays) if (o.file) kinds.set(o.file, o.type);
+      const sources = new Map();
+      for (const [fileId, file] of media) {
+        const source = await openSource(file, kinds.get(fileId), fileId);
+        opened.push(source);
+        sources.set(fileId, source);
+      }
+      const unpack = ({ file, ...item }) => file ? { ...item, src: sources.get(file) } : item;
+      clips = stored.data.clips.map(unpack);
+      overlays = stored.data.overlays.map(unpack);
+      nextId = stored.data.nextId;
+      project = { id: stored.id, name: stored.name };
+      const { resolution, quality, silent } = stored.data.settings;
+      $('resolution').value = resolution;
+      $('quality').value = quality;
+      $('muteAll').checked = silent;
+      for (const { src } of clips) if (!src.el.isConnected) { $('videos').append(src.el); makePreviews(src); }
+      await document.fonts.load('600 40px Onest');
+      history = [snapshot()];
+      historyPos = 0;
+      showEditor();
+      refresh();
+      $('saveState').textContent = 'Saved in this browser';
+    } catch (error) {
+      console.error(error);
+      for (const { url } of opened) URL.revokeObjectURL(url);
+      toast(error.message || 'The project couldn’t be opened.');
+    } finally {
+      list.inert = false;
+    }
+  }
+
+  async function listProjects() {
+    let projects = [];
+    try { projects = await projectStore.list(); } catch { /* storage is off, so there's nothing to list */ }
+    $('saved').hidden = !projects.length;
+    $('projects').textContent = '';
+    for (const p of projects) {
+      const row = addNode($('projects'), 'li');
+      const openButton = addNode(row, 'button', 'project');
+      openButton.type = 'button';
+      addNode(openButton, 'b', '', p.name);
+      addNode(openButton, 'span', '', `${formatDuration(p.length)}, edited ${new Date(p.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
+      openButton.addEventListener('click', () => openProject(p.id));
+      const removeButton = button('Delete', async () => {
+        if (!confirm(`Delete “${p.name}” from this browser? Your original files stay where they are.`)) return;
+        try { await projectStore.remove(p.id); } catch { toast('The project couldn’t be deleted.'); }
+        listProjects();
+      });
+      removeButton.setAttribute('aria-label', `Delete ${p.name}`);
+      row.append(removeButton);
+    }
+  }
+
+  $('projectName').addEventListener('change', () => {
+    project.name = $('projectName').value.trim() || 'Untitled';
+    $('projectName').value = project.name;
+    scheduleSave();
+  });
+  $('closeProject').addEventListener('click', closeProject);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && unsaved) save(); });
+
   // ---------- controls ----------
-  let saved = -1;
-  addEventListener('beforeunload', e => { if (historyPos > 0 && saved !== historyPos) e.preventDefault(); });
+  addEventListener('beforeunload', e => { if (exporting || unsaved) e.preventDefault(); });
 
   const pick = (buttonId, inputId, use) => {
     $(buttonId).addEventListener('click', () => $(inputId).click());
@@ -1261,8 +1459,9 @@
     $('soundBtn').setAttribute('aria-pressed', muted);
     syncMedia();
   });
-  $('muteAll').addEventListener('change', syncMedia);
-  $('resolution').addEventListener('change', updateControls);
+  $('muteAll').addEventListener('change', () => { syncMedia(); scheduleSave(); });
+  $('quality').addEventListener('change', scheduleSave);
+  $('resolution').addEventListener('change', () => { updateControls(); scheduleSave(); });
   $('splitBtn').addEventListener('click', split);
   $('deleteBtn').addEventListener('click', removeSelected);
   $('undoBtn').addEventListener('click', () => { stop(); travel(-1); });
@@ -1301,5 +1500,6 @@
 
   history.push(snapshot());
   historyPos = 0;
+  listProjects();
   loadEngine().catch(() => {});
 })();

@@ -10,12 +10,9 @@
 
     <!-- Tailwind CSS (utility layer) -->
     <link rel="stylesheet" href="utilities.css">
+    <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="shared.css">
 
-    <!-- Fonts: Space Grotesk for display, IBM Plex Mono for data / labels -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <!-- Local FFmpeg script -->
     <script src="./ffmpeg.min.js"></script>
@@ -23,20 +20,21 @@
 
     <style>
         :root {
-            --bg: #0f0d0b;
-            --bg-alt: #17140f;
-            --panel: rgba(247, 240, 227, 0.035);
-            --line: rgba(247, 240, 227, 0.10);
-            --line-strong: rgba(247, 240, 227, 0.22);
-            --text: #f4efe6;
-            --text-dim: #9c948a;
-            --amber: #ffb454;
-            --amber-dim: rgba(255, 180, 84, 0.14);
-            --cyan: #6fe6d8;
-            --cyan-dim: rgba(111, 230, 216, 0.14);
-            --danger: #ff6b6b;
-            --font-display: 'Space Grotesk', sans-serif;
-            --font-mono: 'IBM Plex Mono', monospace;
+            /* Colours come from ../theme.css; names are kept because the scripts use them. */
+            --bg: var(--z-bg);
+            --bg-alt: var(--z-deep);
+            --panel: var(--z-panel);
+            --line: rgba(248,237,240,0.14);
+            --line-strong: var(--z-line);
+            --text: var(--z-text);
+            --text-dim: var(--z-muted);
+            --amber: var(--z-coral);
+            --amber-dim: rgba(255,138,112,0.14);
+            --cyan: var(--z-gold);
+            --cyan-dim: rgba(255,211,122,0.14);
+            --danger: var(--z-danger);
+            --font-display: var(--z-body);
+            --font-mono: var(--z-body);
         }
 
         * { scrollbar-color: var(--line-strong) transparent; }
@@ -47,60 +45,38 @@
             color: var(--text);
         }
 
-        .mono { font-family: var(--font-mono); letter-spacing: 0.01em; }
-
-        /* Faint scanline + grid texture, standing in for a scope/monitor surface */
-        .scope-field {
-            position: fixed;
-            inset: 0;
-            z-index: -10;
-            pointer-events: none;
-            background-image:
-                repeating-linear-gradient(to bottom, rgba(247,240,227,0.025) 0px, rgba(247,240,227,0.025) 1px, transparent 1px, transparent 3px),
-                radial-gradient(circle at 20% 15%, var(--amber-dim), transparent 40%),
-                radial-gradient(circle at 82% 85%, var(--cyan-dim), transparent 42%);
-        }
+        .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
 
         .panel {
             background: var(--panel);
             border: 1px solid var(--line);
-            backdrop-filter: blur(10px);
         }
 
         /* Tally-light style status badge, swapped between states via className in JS */
         .status-badge {
             font-family: var(--font-mono);
-            font-size: 0.7rem;
+            font-size: 0.78rem;
             font-weight: 500;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
+            letter-spacing: 0;
             padding: 0.4rem 0.75rem;
-            border-radius: 3px;
+            border-radius: 999px;
             display: flex;
             align-items: center;
             gap: 0.5rem;
             border: 1px solid var(--line);
         }
-        .status-badge .dot { width: 7px; height: 7px; border-radius: 1px; flex-shrink: 0; }
+        .status-badge .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 
-        .status-init { color: var(--amber); background: var(--amber-dim); border-color: rgba(255,180,84,0.3); }
+        .status-init { color: var(--amber); background: var(--amber-dim); border-color: rgba(255,138,112,0.3); }
         .status-init .dot { background: var(--amber); animation: blink 1.2s ease-in-out infinite; }
 
-        .status-ready { color: var(--cyan); background: var(--cyan-dim); border-color: rgba(111,230,216,0.3); }
-        .status-ready .dot { background: var(--cyan); }
+        .status-ready { color: var(--z-green); background: rgba(127,224,163,0.14); border-color: rgba(127,224,163,0.35); }
+        .status-ready .dot { background: var(--z-green); }
 
-        .status-error { color: var(--danger); background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.3); }
+        .status-error { color: var(--danger); background: rgba(255,125,156,0.1); border-color: rgba(255,125,156,0.3); }
         .status-error .dot { background: var(--danger); }
 
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-
-        /* Viewfinder-style corner marks on the drop zone, evoking a camera / slate frame */
-        .frame-corner { position: absolute; width: 16px; height: 16px; border-color: var(--line-strong); transition: border-color 0.2s ease; }
-        .frame-corner.tl { top: 10px; left: 10px; border-top: 2px solid; border-left: 2px solid; }
-        .frame-corner.tr { top: 10px; right: 10px; border-top: 2px solid; border-right: 2px solid; }
-        .frame-corner.bl { bottom: 10px; left: 10px; border-bottom: 2px solid; border-left: 2px solid; }
-        .frame-corner.br { bottom: 10px; right: 10px; border-bottom: 2px solid; border-right: 2px solid; }
-        .drop-zone:hover .frame-corner, .drop-zone.drag-over .frame-corner { border-color: var(--amber); }
 
         /* Size selector rendered as a small level-meter, one bar per option */
         .size-opt {
@@ -109,7 +85,7 @@
             align-items: center;
             gap: 0.6rem;
             padding: 0.85rem 0.25rem 0.7rem;
-            border-radius: 6px;
+            border-radius: 14px;
             border: 1px solid var(--line);
             background: transparent;
             transition: border-color 0.15s ease, background 0.15s ease;
@@ -119,7 +95,7 @@
         .size-opt .meter-track { height: 32px; width: 6px; display: flex; align-items: flex-end; }
         .size-opt .meter-track.icon-track { width: 24px; }
         .size-opt .meter-fill { width: 100%; border-radius: 1px; background: var(--text-dim); transition: background 0.15s ease; }
-        .size-opt .meter-label { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); transition: color 0.15s ease; }
+        .size-opt .meter-label { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-dim); transition: color 0.15s ease; }
 
         .size-opt.is-selected { border-color: var(--amber); background: var(--amber-dim); }
         .size-opt.is-selected .meter-fill { background: var(--amber); }
@@ -132,7 +108,7 @@
         .custom-size-row input {
             background: var(--bg-alt);
             border: 1px solid var(--line);
-            border-radius: 6px;
+            border-radius: 14px;
             color: var(--text);
             font-family: var(--font-mono);
             font-size: 0.85rem;
@@ -145,11 +121,11 @@
         /* Size / duration warning banner (layout classes applied via Tailwind on the element) */
         .warn-banner {
             padding: 0.75rem 0.9rem;
-            border-radius: 8px;
+            border-radius: 14px;
             font-size: 0.78rem;
             line-height: 1.4;
-            background: rgba(255, 180, 84, 0.09);
-            border: 1px solid rgba(255, 180, 84, 0.3);
+            background: rgba(255,138,112, 0.09);
+            border: 1px solid rgba(255,138,112, 0.3);
             color: var(--text);
         }
         .warn-banner svg { color: var(--amber); flex-shrink: 0; margin-top: 1px; }
@@ -176,7 +152,7 @@
             background: var(--text-dim);
             transition: transform 0.15s ease, background 0.15s ease;
         }
-        .toggle-switch.is-on { background: var(--amber-dim); border-color: rgba(255, 180, 84, 0.4); }
+        .toggle-switch.is-on { background: var(--amber-dim); border-color: rgba(255,138,112, 0.4); }
         .toggle-switch.is-on .thumb { transform: translateX(16px); background: var(--amber); }
 
         /* Advanced settings disclosure */
@@ -191,9 +167,8 @@
             color: var(--text-dim);
             cursor: pointer;
             font-family: var(--font-mono);
-            font-size: 0.75rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0;
         }
         .adv-toggle:hover { color: var(--text); }
         .adv-toggle svg { width: 14px; height: 14px; transition: transform 0.15s ease; }
@@ -207,9 +182,8 @@
         .adv-field label {
             display: block;
             font-family: var(--font-mono);
-            font-size: 0.68rem;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0;
             color: var(--text-dim);
             margin-bottom: 0.4rem;
         }
@@ -217,13 +191,13 @@
             width: 100%;
             background: var(--bg-alt);
             border: 1px solid var(--line);
-            border-radius: 6px;
+            border-radius: 14px;
             color: var(--text);
             font-family: var(--font-mono);
             font-size: 0.82rem;
             padding: 0.5rem 0.5rem;
             appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239c948a' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23c8b4c8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
             background-repeat: no-repeat;
             background-position: right 0.5rem center;
             background-size: 14px;
@@ -231,34 +205,33 @@
         }
         .adv-field select:focus { border-color: var(--amber); outline: none; }
 
-        /* Progress meter styled like a ladder of bitrate ticks rather than a plain gradient bar */
+        /* Progress meter */
         .tick-track {
             width: 100%;
-            height: 8px;
-            border-radius: 2px;
-            background:
-                repeating-linear-gradient(to right, var(--bg-alt) 0px, var(--bg-alt) 3px, transparent 3px, transparent 4px),
-                var(--bg-alt);
+            height: 10px;
+            border-radius: 999px;
+            background: var(--bg-alt);
             border: 1px solid var(--line);
             overflow: hidden;
         }
         .tick-fill {
             height: 100%;
             width: 0%;
-            background: repeating-linear-gradient(to right, var(--amber) 0px, var(--amber) 3px, rgba(0,0,0,0.25) 3px, rgba(0,0,0,0.25) 4px);
+            border-radius: 999px;
+            background: var(--amber);
             transition: width 0.2s ease;
         }
 
         .btn-primary {
             background: var(--amber);
-            color: #221a0f;
+            color: var(--z-on-coral);
         }
-        .btn-primary:hover { background: #ffc471; }
+        .btn-primary:hover { background: var(--z-coral-hover); }
         .btn-secondary {
             background: var(--cyan);
-            color: #0d2320;
+            color: var(--z-on-coral);
         }
-        .btn-secondary:hover { background: #8aeee2; }
+        .btn-secondary:hover { background: #ffe09f; }
 
         /* Visible keyboard focus throughout */
         button:focus-visible, a:focus-visible, input:focus-visible {
@@ -275,24 +248,23 @@
         .queue-item {
             transition: border-color 0.15s ease, background 0.15s ease;
         }
-        .queue-item.is-done { border-color: rgba(111, 230, 216, 0.35); }
-        .queue-item.is-error { border-color: rgba(255, 107, 107, 0.35); }
+        .queue-item.is-done { border-color: rgba(255,211,122, 0.35); }
+        .queue-item.is-error { border-color: rgba(255,125,156, 0.35); }
         .queue-item-download {
             background: var(--cyan);
-            color: #0d2320;
+            color: var(--z-on-coral);
             font-family: var(--font-mono);
-            font-size: 0.72rem;
+            font-size: 0.8rem;
             padding: 0.5rem 0.85rem;
-            border-radius: 6px;
+            border-radius: 14px;
             white-space: nowrap;
             transition: background 0.15s ease;
         }
-        .queue-item-download:hover { background: #8aeee2; }
+        .queue-item-download:hover { background: #ffe09f; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-amber-400/30 selection:text-white antialiased overflow-x-hidden">
 
-    <div class="scope-field"></div>
 
     <!-- Header -->
     <header class="px-6 py-6 max-w-5xl w-full mx-auto flex justify-between items-center">
@@ -330,10 +302,6 @@
 
                 <!-- Drop Zone -->
                 <div id="dropZone" role="button" tabindex="0" aria-label="Choose videos to compress" class="drop-zone group relative border border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors" style="border-color: var(--line-strong); background: var(--bg-alt);">
-                    <span class="frame-corner tl"></span>
-                    <span class="frame-corner tr"></span>
-                    <span class="frame-corner bl"></span>
-                    <span class="frame-corner br"></span>
                     <input type="file" id="fileInput" accept="video/*" multiple class="hidden">
                     <div class="space-y-4 pointer-events-none">
                         <div class="drop-icon w-12 h-12 rounded-lg flex items-center justify-center mx-auto" style="background: var(--panel); color: var(--text-dim);">
@@ -357,8 +325,8 @@
                     <div class="flex items-center justify-between">
                         <p class="text-xs font-semibold uppercase tracking-wider mono" style="color:var(--text-dim)">Queue (<span id="queueCount">0</span>/10)</p>
                         <div class="flex items-center gap-3">
-                            <button id="addMoreBtn" type="button" class="text-xs mono transition-colors cursor-pointer" style="color:var(--amber)">+ ADD</button>
-                            <button id="resetBtn" class="text-xs mono transition-colors cursor-pointer" style="color:var(--text-dim)">CLEAR</button>
+                            <button id="addMoreBtn" type="button" class="text-xs mono transition-colors cursor-pointer" style="color:var(--amber)">+ Add</button>
+                            <button id="resetBtn" class="text-xs mono transition-colors cursor-pointer" style="color:var(--text-dim)">Clear</button>
                         </div>
                     </div>
                     <div id="queueList" class="space-y-2"></div>

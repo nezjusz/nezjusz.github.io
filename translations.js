@@ -55,7 +55,7 @@ const TRANSLATIONS = [
 
   // ---------- compressors and GIF maker ----------
   ['vidcompress // Local Video Compressor', 'vidcompress // Lokalna kompresja wideo'],
-  ['vidcompress // Local Bulk Video Compressor', 'vidcompress // Lokalna kompresja wielu filmów'],
+  ['vidcompress // Local Bulk Video Compressor', 'vidcompress // Kompresja zbiorcza'],
   ['gifmaker // Local Video to GIF', 'gifmaker // Lokalna zamiana wideo na GIF'],
   ['Compress a video to a target size such as 8 MB. It runs on your device, so nothing is uploaded.', 'Skompresuj film do wybranego rozmiaru, np. 8 MB. Wszystko dzieje się na Twoim urządzeniu, nic nie jest wysyłane.'],
   ['Compress up to 10 videos to a target size in one go. It runs on your device, so nothing is uploaded.', 'Skompresuj naraz do 10 filmów do wybranego rozmiaru. Wszystko dzieje się na Twoim urządzeniu, nic nie jest wysyłane.'],

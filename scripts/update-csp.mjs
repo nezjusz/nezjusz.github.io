@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pages = ['index.html', 'projekty.html', 'privacy.html', 'licenses.html'];
-for (const directory of ['shareover', 'vidcompress']) {
+for (const directory of ['kerf', 'shareover', 'vidcompress']) {
   for (const file of readdirSync(path.join(root, directory))) {
     if (file.endsWith('.html')) pages.push(directory + '/' + file);
   }
@@ -18,7 +18,7 @@ for (const page of pages) {
   const hashes = [...original.replace(/\r\n?/g, '\n').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes))
     .map(([, , script]) => "'sha256-" + createHash('sha256').update(script).digest('base64') + "'");
-  const ffmpeg = page.startsWith('vidcompress/');
+  const ffmpeg = page.startsWith('kerf/') || page.startsWith('vidcompress/');
   const wasm = ffmpeg;
   const connect = ["'self'"];
   if (ffmpeg) connect.push('blob:');

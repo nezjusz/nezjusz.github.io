@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerf — video editor in your browser</title>
+<meta name="description" content="Cut and join videos, then add text, pictures and sound. It runs on your device, so nothing is uploaded.">
+<link rel="canonical" href="https://nezjusz.github.io/kerf/">
+<meta name="theme-color" content="#251a30">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nezjusz">
+<meta property="og:title" content="Kerf — a video editor in your browser">
+<meta property="og:description" content="Cut and join videos, then add text, pictures and sound. It runs on your device, so nothing is uploaded.">
+<meta property="og:url" content="https://nezjusz.github.io/kerf/">
+<meta property="og:image" content="https://nezjusz.github.io/og/kerf.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../nav.css">
+<link rel="stylesheet" href="kerf.css">
+</head>
+<body>
+<nav class="z-nav" aria-label="nezjusz">
+  <a class="z-nav-home" href="../index.html"><img src="../favicon.svg" alt="">nezjusz.</a>
+  <a href="../vidcompress/"><img src="../vidcompress/favicon.svg" alt="">Compress</a>
+  <a href="../vidcompress/bulkcompress.html"><img src="../vidcompress/bulk.svg" alt="">Bulk</a>
+  <a href="../vidcompress/gifmaker.html"><img src="../vidcompress/gif.svg" alt="">GIF</a>
+  <a href="../kerf/" aria-current="page"><img src="../kerf/favicon.svg" alt="">Kerf</a>
+  <a href="../shareover/"><img src="../shareover/favicon.svg" alt="">Shareover</a>
+</nav>
+<header>
+  <span class="logo"><img src="favicon.svg" alt="">Kerf</span>
+  <div id="status" class="status-badge status-init" role="status"><span class="dot"></span> Loading engine</div>
+</header>
+
+<main id="start">
+  <button type="button" id="dropZone" class="drop">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 8.500 4.500 4.500 0 0 1 17.500 18M12 21v-8.500M8.500 15.500L12 12l3.500 3.500"/></svg>
+    <strong>Drop videos here, or <em>browse</em></strong>
+    <span>Cut and join clips, then add text, pictures and sound. Nothing is uploaded.</span>
+  </button>
+</main>
+
+<main id="editor" hidden>
+  <section class="viewer" aria-label="Preview">
+    <div class="frame" id="frame">
+      <div class="stage" id="stage">
+        <div id="videos"></div>
+        <canvas id="canvas"></canvas>
+        <div class="box" id="box" hidden><i class="rot" data-act="rotate" title="Drag to rotate"></i><i class="size" data-act="scale" title="Drag to resize"></i></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button type="button" class="play" id="playBtn" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5v14l11-7z"/></svg></button>
+      <span class="time"><b id="timeNow">0:00.0</b> / <span id="timeTotal">0:00.0</span></span>
+      <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position">
+      <button type="button" class="icon" id="soundBtn" aria-label="Mute preview" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="on" d="M15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13"/><path class="off" d="M22 9l-6 6M16 9l6 6"/></svg></button>
+    </div>
+  </section>
+
+  <aside>
+    <section class="panel" id="inspector" aria-label="Selected item"></section>
+    <section class="panel" aria-label="Export">
+      <h2>Export</h2>
+      <div class="pair">
+        <label>Resolution<select id="resolution"><option value="0">Original</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label>
+        <label>Quality<select id="quality"><option value="18">High</option><option value="22" selected>Good</option><option value="27">Smaller file</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="muteAll"> No sound</label>
+      <label class="check" id="fastRow"><input type="checkbox" id="fast"> Fast cut <small>Instant and lossless, but the start may be a little early</small></label>
+      <p class="hint" id="outputInfo"></p>
+      <button type="button" class="btn main" id="exportBtn">Export video</button>
+      <div id="progress" hidden>
+        <div class="bar" role="progressbar" aria-label="Export progress" aria-valuemin="0" aria-valuemax="100"><i id="progressFill"></i></div>
+        <div class="progress-row"><span id="progressText"></span><button type="button" class="btn" id="cancelBtn">Cancel</button></div>
+      </div>
+      <p class="error" id="exportError" role="alert" hidden></p>
+      <div id="result" hidden>
+        <a class="btn gold" id="download">Download video</a>
+        <p class="hint" id="resultInfo"></p>
+      </div>
+    </section>
+  </aside>
+
+  <section class="timeline" aria-label="Timeline">
+    <div class="tools">
+      <button type="button" class="btn" id="splitBtn" title="Split at the playhead (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8l11 10M19.500 6l-11 10"/></svg>Split</button>
+      <button type="button" class="btn" id="deleteBtn" title="Delete the selected item (Delete)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete</button>
+      <button type="button" class="btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button type="button" class="btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
+      <span class="gap"></span>
+      <span class="add">Add</span>
+      <button type="button" class="btn" id="addClips">Clips</button>
+      <button type="button" class="btn" id="addText">Text</button>
+      <button type="button" class="btn" id="addImage">Picture</button>
+      <button type="button" class="btn" id="addVideo" title="A smaller video on top">Video on top</button>
+      <button type="button" class="btn" id="addAudio">Sound</button>
+      <span class="gap"></span>
+      <label class="zoom">Zoom<input type="range" id="zoom" min="0" max="100" value="50"></label>
+    </div>
+    <div class="scroll" id="scroll">
+      <div class="lanes" id="lanes">
+        <div class="ruler" id="ruler"></div>
+        <div class="lane layer" data-track="0"></div>
+        <div class="lane layer" data-track="1"></div>
+        <div class="lane layer" data-track="2"></div>
+        <div class="lane clips" id="clipLane"></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Runs locally via FFmpeg.wasm. No data leaves your device. <a href="../privacy.html#en">Privacy</a> · <a href="../licenses.html">Licences</a></footer>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="clipInput" accept="video/*,.mkv,.mov,.m4v" multiple hidden>
+<input type="file" id="imageInput" accept="image/*" hidden>
+<input type="file" id="videoInput" accept="video/*,.mkv,.mov,.m4v" hidden>
+<input type="file" id="audioInput" accept="audio/*" hidden>
+<script src="../vidcompress/engine.js"></script>
+<script src="../vidcompress/media-utils.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

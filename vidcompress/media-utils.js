@@ -1,4 +1,4 @@
-// Shared helpers for vidcompress, bulkcompress, gifmaker and the editor.
+// Shared helpers for vidcompress, bulkcompress, gifmaker and Kerf.
 
 const VIDEO_EXTENSIONS = ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v', '3gp', 'wmv', 'flv', 'ts', 'mts', 'm2ts', 'mpg', 'mpeg', 'ogv'];
 

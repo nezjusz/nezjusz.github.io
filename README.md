@@ -9,6 +9,7 @@ My portfolio and a set of small tools that run in the browser: **https://nezjusz
 | [vidcompress](https://nezjusz.github.io/vidcompress/) | Compresses a video to a target size |
 | [Bulk compressor](https://nezjusz.github.io/vidcompress/bulkcompress.html) | Compresses several videos in one go |
 | [GIF maker](https://nezjusz.github.io/vidcompress/gifmaker.html) | Turns a clip into a GIF |
+| [Kerf](https://nezjusz.github.io/kerf/) | Edits video: cut, join, add text, pictures and sound |
 | [Shareover](https://nezjusz.github.io/shareover/) | Sends files between two devices over WebRTC |
 
 The video tools process files on your device and never upload them. The [privacy page](https://nezjusz.github.io/privacy.html#en) lists the services some tools contact.
@@ -30,6 +31,7 @@ Then open http://localhost:8000.
 - `index.html`, `projekty.html`: the portfolio, in Polish
 - `theme.css`: shared colours and fonts; `site.css`: portfolio layout
 - `vidcompress/`: video tools. `media-utils.js` holds the shared encoding code, and `engine.js` runs FFmpeg in a worker
+- `kerf/`: the video editor, which shares the engine in `vidcompress/`
 - `vendor/`, `fonts/`, `licenses/`: third-party code, fonts and licence texts
 - `scripts/update-csp.mjs`: run `node scripts/update-csp.mjs` after changing an inline script, or the page's security policy will block it
 

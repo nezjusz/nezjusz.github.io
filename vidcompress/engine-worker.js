@@ -2,6 +2,8 @@
 importScripts('ffmpeg-core.js');
 
 let core;
+const MOUNT = '/media';
+let mounted = false;
 
 const commands = {
   async load() {
@@ -12,6 +14,17 @@ const commands = {
   run(args) {
     core.reset();
     return core.exec(...args);
+  },
+  // Lets FFmpeg read files straight from disk, without copying them into memory
+  mount(blobs) {
+    commands.unmount();
+    if (!core.FS.analyzePath(MOUNT).exists) core.FS.mkdir(MOUNT);
+    core.FS.mount(core.FS.filesystems.WORKERFS, { blobs }, MOUNT);
+    mounted = true;
+  },
+  unmount() {
+    if (mounted) core.FS.unmount(MOUNT);
+    mounted = false;
   },
   fs([method, ...args]) {
     const result = core.FS[method](...args);

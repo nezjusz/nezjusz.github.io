@@ -1,6 +1,7 @@
 // Small wrapper that runs the FFmpeg core in a worker.
 //   run()  resolves with FFmpeg's exit code (0 = success)
 //   FS()   returns a promise
+//   mount([{ name, data }]) makes files readable at /media/<name>
 //   exit() stops everything; call load() to start again
 (() => {
   const workerUrl = new URL('engine-worker.js', document.currentScript.src);
@@ -57,6 +58,8 @@
       },
       run: (...args) => send('run', args),
       FS: (...args) => send('fs', args),
+      mount: blobs => send('mount', blobs),
+      unmount: () => send('unmount'),
       exit,
       isLoaded: () => loaded,
       setLogger(callback) { logger = callback; },

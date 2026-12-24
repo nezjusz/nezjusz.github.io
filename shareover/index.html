@@ -1,0 +1,1019 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-7cCyEGmffdiPdENNdfxFzzGldH5XERNz9gdoUhCELoU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shareover — Send files</title>
+<meta name="description" content="Send files between your devices over an encrypted WebRTC connection. Pair with a code or a QR, right in the browser.">
+<link rel="canonical" href="https://nezjusz.github.io/shareover/">
+<meta name="theme-color" content="#251a30">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nezjusz">
+<meta property="og:title" content="Shareover — send files between devices, no app required">
+<meta property="og:description" content="Send files between your devices over an encrypted WebRTC connection. Pair with a code or a QR, right in the browser.">
+<meta property="og:url" content="https://nezjusz.github.io/shareover/">
+<meta property="og:image" content="https://nezjusz.github.io/og/shareover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script src="../vendor/peerjs-1.5.5.min.js"></script>
+<script src="../vendor/qrcode-1.0.0.min.js"></script>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  :root{
+    --bg: var(--z-bg);
+    --bg-soft: var(--z-deep);
+    --panel: var(--z-panel);
+    --panel-raised: var(--z-raised);
+    --line: var(--z-line);
+    --text: var(--z-text);
+    --text-dim: var(--z-muted);
+    --text-faint: #b39db5;
+    --signal: var(--z-coral);
+    --signal-dim: #8a4a4a;
+    --ok: var(--z-green);
+    --err: var(--z-danger);
+    --radius: 28px;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(255,138,112,0.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--z-body);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:32px 20px 60px;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    width:100%;
+    max-width:920px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:36px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:34px; height:34px;
+    border-radius:9px;
+    background:linear-gradient(155deg, var(--signal), #d0605a);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 24px rgba(255,138,112,0.35);
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:22px; height:22px;}
+  .brand-name{
+    font-family:var(--z-display);
+    font-weight:700;
+    font-size:19px;
+    letter-spacing:-0.01em;
+  }
+  .brand-sub{
+    font-family:var(--z-body);
+    font-size:12.5px;
+    color:var(--text-faint);
+    letter-spacing:0.03em;
+    margin-top:1px;
+  }
+  .status-pill{
+    display:flex; align-items:center; gap:7px;
+    font-family:var(--z-body);
+    font-size:12px;
+    color:var(--text-dim);
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:7px 12px 7px 10px;
+    border-radius:999px;
+  }
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--text-faint); flex-shrink:0;}
+  .dot.live{background:var(--ok); box-shadow:0 0 8px rgba(127,224,163,0.7); animation:pulse 2s ease-in-out infinite;}
+  .dot.warn{background:var(--signal); box-shadow:0 0 8px rgba(255,138,112,0.7);}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.4;}}
+
+  /* ---------- Hero / signature radar ---------- */
+  .hero{
+    width:100%; max-width:920px;
+    text-align:center;
+    margin-bottom:40px;
+    position:relative;
+  }
+  .radar-wrap{
+    width:180px; height:180px;
+    margin:0 auto 22px;
+    position:relative;
+  }
+  .radar-ring{
+    position:absolute; inset:0;
+    border-radius:50%;
+    border:1px solid var(--line);
+  }
+  .radar-ring.r2{inset:22px; }
+  .radar-ring.r3{inset:44px; }
+  .radar-core{
+    position:absolute; inset:66px;
+    border-radius:50%;
+    background:linear-gradient(155deg, var(--signal), #8a3f63);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 40px rgba(255,138,112,0.45), inset 0 2px 6px rgba(255,255,255,0.15);
+    z-index:3;
+  }
+  .radar-core svg{width:22px; height:22px; color:var(--z-on-coral);}
+  .radar-sweep{
+    position:absolute; inset:0;
+    border-radius:50%;
+    background:conic-gradient(from 0deg, rgba(255,138,112,0.35), transparent 28%);
+    animation:spin 3.2s linear infinite;
+    mask:radial-gradient(circle, transparent 32%, black 33%);
+    -webkit-mask:radial-gradient(circle, transparent 32%, black 33%);
+  }
+  .radar-sweep.idle{opacity:0.35; animation-duration:6s;}
+  .radar-sweep.paused{animation-play-state:paused; opacity:0.15;}
+  @keyframes spin{to{transform:rotate(-360deg);}}
+  .radar-blip{
+    position:absolute; width:8px; height:8px; border-radius:50%;
+    background:var(--ok); box-shadow:0 0 10px rgba(127,224,163,0.8);
+    top:14px; left:50%; opacity:0; transform:translate(-50%,0) scale(0);
+  }
+  .radar-blip.show{animation:blip 0.6s ease forwards;}
+  @keyframes blip{0%{opacity:0; transform:translate(-50%,0) scale(0);} 60%{opacity:1; transform:translate(-50%,0) scale(1.2);} 100%{opacity:1; transform:translate(-50%,0) scale(1);}}
+
+  h1{
+    font-family:var(--z-display);
+    font-weight:700;
+    font-size:clamp(28px, 4vw, 38px);
+    letter-spacing:-0.02em;
+    margin-bottom:10px;
+  }
+  .hero p{
+    color:var(--text-dim);
+    font-size:15px;
+    max-width:480px;
+    margin:0 auto;
+    line-height:1.55;
+  }
+
+  /* ---------- Mode toggle ---------- */
+  .mode-toggle{
+    display:inline-flex;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:4px;
+    margin:28px auto 0;
+    gap:2px;
+  }
+  .mode-toggle button{
+    font-family:var(--z-body);
+    font-weight:600;
+    font-size:13.5px;
+    color:var(--text-dim);
+    background:transparent;
+    border:none;
+    padding:9px 22px;
+    border-radius:16px;
+    cursor:pointer;
+    transition:all 0.2s ease;
+  }
+  .mode-toggle button.active{
+    background:var(--panel-raised);
+    color:var(--text);
+    box-shadow:0 0 0 1px var(--line);
+  }
+  .mode-toggle button:not(.active):hover{color:var(--text);}
+
+  .hero-center{display:flex; flex-direction:column; align-items:center;}
+
+  /* ---------- Main panel ---------- */
+  main{width:100%; max-width:920px;}
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:32px;
+    margin-top:28px;
+  }
+
+  .id-row{
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:20px;
+    padding-bottom:26px;
+    margin-bottom:26px;
+    border-bottom:1px solid var(--line);
+  }
+  .id-label{
+    font-family:var(--z-body);
+    font-size:12.5px;
+    color:var(--text-faint);
+    margin-bottom:8px;
+  }
+  .id-code{
+    font-family:var(--z-mono);
+    font-size:30px;
+    font-weight:700;
+    letter-spacing:0.06em;
+    color:var(--text);
+  }
+  .id-code .dash{color:var(--signal);}
+  .copy-btn{
+    font-family:var(--z-body);
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--text-dim);
+    background:var(--panel-raised);
+    border:1px solid var(--line);
+    padding:7px 13px;
+    border-radius:99px;
+    cursor:pointer;
+    margin-left:10px;
+    transition:all 0.15s ease;
+  }
+  .copy-btn:hover{color:var(--text); border-color:var(--z-muted);}
+  .id-code-wrap{display:flex; align-items:center;}
+
+  .qr-box{
+    background:#fff; padding:8px; border-radius:16px; flex-shrink:0;
+    width:96px; height:96px; display:flex; align-items:center; justify-content:center;
+  }
+  .qr-box img, .qr-box canvas{display:block; width:80px !important; height:80px !important;}
+
+  /* connect form */
+  .connect-row{
+    display:flex; gap:12px; flex-wrap:wrap; align-items:center;
+  }
+  .connect-row input{
+    font-family:var(--z-mono);
+    font-size:16px;
+    letter-spacing:0.08em;
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:12px 16px;
+    border-radius:16px;
+    flex:1;
+    min-width:180px;
+    text-transform:uppercase;
+  }
+  .connect-row input::placeholder{color:var(--text-faint); letter-spacing:0.04em;}
+  .connect-row input:focus{outline:none; border-color:var(--signal);}
+  .btn{
+    font-family:var(--z-body);
+    font-weight:600;
+    font-size:14px;
+    color:var(--z-on-coral);
+    background:var(--signal);
+    border:none;
+    padding:12px 22px;
+    border-radius:99px;
+    cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(255,138,112,0.3);}
+  .btn:active{transform:translateY(0);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed; transform:none; box-shadow:none;}
+  .btn-ghost{
+    background:transparent;
+    color:var(--text-dim);
+    border:1px solid var(--line);
+  }
+  .btn-ghost:hover{color:var(--text); border-color:var(--z-muted); box-shadow:none;}
+
+  /* dropzone */
+  .dropzone{
+    margin-top:26px;
+    border:1.5px dashed var(--line);
+    border-radius:20px;
+    padding:44px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:all 0.2s ease;
+    background:var(--bg-soft);
+  }
+  .dropzone.drag{border-color:var(--signal); background:rgba(255,138,112,0.06);}
+  .dropzone.disabled{opacity:0.45; cursor:not-allowed;}
+  .dropzone svg{width:30px; height:30px; color:var(--text-faint); margin-bottom:14px;}
+  .dropzone .dz-title{font-family:var(--z-display); font-weight:600; font-size:15px; margin-bottom:5px;}
+  .dropzone .dz-sub{font-size:12.5px; color:var(--text-faint);}
+  .dropzone input[type=file]{display:none;}
+
+  /* connection banner */
+  .conn-banner{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--bg-soft); border:1px solid var(--line);
+    border-radius:16px; padding:12px 16px; margin-bottom:22px;
+    font-size:13px;
+  }
+  .conn-banner .who{display:flex; align-items:center; gap:9px; color:var(--text-dim);}
+  .conn-banner b{color:var(--text); font-weight:600;}
+  .disconnect-btn{
+    font-family:var(--z-body); font-size:12.5px; color:var(--text-faint);
+    background:none; border:none; cursor:pointer; text-decoration:underline;
+  }
+  .disconnect-btn:hover{color:var(--err);}
+
+  /* file list */
+  .file-list{margin-top:22px; display:flex; flex-direction:column; gap:10px;}
+  .file-item{
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:14px 16px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .file-icon{
+    width:36px; height:36px; border-radius:99px;
+    background:var(--panel-raised);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .file-icon svg{width:16px; height:16px; color:var(--signal);}
+  .file-meta{flex:1; min-width:0;}
+  .file-name{font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .file-sub{font-family:var(--z-body); font-size:12.5px; color:var(--text-faint); margin-top:3px;}
+  .file-progress{
+    width:100%; height:4px; background:var(--line); border-radius:2px; margin-top:8px; overflow:hidden;
+  }
+  .file-progress-fill{
+    height:100%; background:var(--signal);
+    width:0%; transition:width 0.15s ease; border-radius:2px;
+  }
+  .file-status{font-family:var(--z-body); font-size:12.5px; color:var(--text-faint); flex-shrink:0; text-align:right; min-width:56px;}
+  .file-status.ok{color:var(--ok);}
+  .file-remove{
+    background:none; border:none; color:var(--text-faint); cursor:pointer; font-size:16px; line-height:1; padding:4px; flex-shrink:0;
+  }
+  .file-remove:hover{color:var(--err);}
+  .download-link{
+    font-family:var(--z-body); font-size:12.5px; color:var(--ok); text-decoration:none; flex-shrink:0;
+    border:1px solid var(--ok); padding:5px 10px; border-radius:6px;
+  }
+  .download-link:hover{background:rgba(127,224,163,0.1);}
+
+  .send-actions{display:flex; justify-content:flex-end; margin-top:20px; gap:10px;}
+
+  /* footer note */
+  footer{
+    max-width:920px; width:100%; margin-top:36px;
+    text-align:center;
+    color:var(--text-faint);
+    font-size:12px;
+    line-height:1.7;
+  }
+  footer b{color:var(--text-dim);}
+
+  .toast{
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--panel-raised); border:1px solid var(--line); color:var(--text);
+    padding:11px 20px; border-radius:16px; font-size:13px;
+    opacity:0; pointer-events:none; transition:all 0.25s ease;
+    box-shadow:0 8px 30px rgba(0,0,0,0.4);
+    z-index:100;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  ::selection{background:rgba(255,138,112,0.3);}
+
+  @media (max-width:560px){
+    .panel{padding:22px 18px;}
+    .id-row{flex-direction:column; align-items:flex-start;}
+    .id-code{font-size:24px;}
+  }
+  :focus-visible{outline:3px solid var(--z-gold); outline-offset:3px;}
+  .brand-name{font-size:16px;}
+  .connect-note{margin-top:14px; font-size:13.5px; line-height:1.5; color:var(--text-dim);}
+  .connect-note a{color:inherit;}
+  h1{font-weight:600; font-size:clamp(22px, 3.6vw, 32px); letter-spacing:0; line-height:1.2;}
+  .dropzone .dz-title{font-weight:500; font-size:14px;}
+  .file-icon{border-radius:12px;}
+  .qr-box{border-radius:14px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0a0d10" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0"/><path d="M7 12a5 5 0 0 1 10 0"/><circle cx="12" cy="12" r="1.6" fill="#0a0d10" stroke="none"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Shareover</div>
+      <div class="brand-sub">peer-to-peer · in your browser</div>
+    </div>
+  </div>
+  <div class="status-pill">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">connecting…</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-center">
+    <div class="radar-wrap">
+      <div class="radar-ring"></div>
+      <div class="radar-ring r2"></div>
+      <div class="radar-ring r3"></div>
+      <div class="radar-sweep idle" id="radarSweep"></div>
+      <div class="radar-blip" id="radarBlip"></div>
+      <div class="radar-core">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0a0d10" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0"/><path d="M7 12a5 5 0 0 1 10 0"/><circle cx="12" cy="12" r="1.6" fill="#0a0d10" stroke="none"/></svg>
+      </div>
+    </div>
+    <h1>Send files, no app required</h1>
+    <p>Send files up to 256 MiB over encrypted WebRTC. Open Shareover on both devices, then approve the pairing and each file.</p>
+
+    <div class="mode-toggle">
+      <button id="tabSend" class="active">Send</button>
+      <button id="tabReceive">Receive</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="panel">
+    <div class="id-row">
+      <div>
+        <div class="id-label">Your device code</div>
+        <div class="id-code-wrap">
+          <div class="id-code" id="myId">— — — —</div>
+          <button class="copy-btn" id="copyIdBtn">Copy</button>
+        </div>
+      </div>
+      <div class="qr-box" id="qrBox"></div>
+    </div>
+
+    <div id="connectSection">
+      <div class="id-label" style="margin-bottom:12px;">Connect to a device</div>
+      <div class="connect-row">
+        <input type="text" id="peerInput" placeholder="ENTER THEIR CODE" maxlength="8" autocomplete="off" spellcheck="false">
+        <button class="btn" id="connectBtn">Connect</button>
+      </div>
+      <p class="connect-note">Connecting can show your IP address to the other device, so only pair with people you trust. <a href="../privacy.html#en">Privacy</a></p>
+    </div>
+
+    <div id="connBanner" style="display:none;"></div>
+
+    <div id="sendPanel">
+      <div class="dropzone disabled" id="dropzone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div class="dz-title">Drop files here, or click to browse</div>
+        <div class="dz-sub" id="dzSub">Connect to a device above to enable sending</div>
+        <input type="file" id="fileInput" multiple>
+      </div>
+      <div class="file-list" id="sendList"></div>
+      <div class="send-actions" id="sendActions" style="display:none;">
+        <button class="btn btn-ghost" id="clearBtn">Clear</button>
+        <button class="btn" id="sendBtn">Send files</button>
+      </div>
+    </div>
+
+    <div id="receivePanel" style="display:none;">
+      <div class="id-label" style="margin:26px 0 12px;">Incoming files</div>
+      <div class="file-list" id="receiveList"></div>
+      <div class="dz-sub" id="receiveEmpty" style="text-align:center; padding:30px 0;">Waiting for a device to connect and send files…</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  PeerJS Cloud helps browsers find each other. If WebRTC needs a TURN relay, the relay carries encrypted traffic. <a href="../privacy.html#en" style="color:inherit;text-decoration:underline">Privacy</a> · <a href="../licenses.html" style="color:inherit;text-decoration:underline">Licences</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const statusDot = $('statusDot'), statusText = $('statusText');
+  const myIdEl = $('myId'), qrBox = $('qrBox'), copyIdBtn = $('copyIdBtn');
+  const peerInput = $('peerInput'), connectBtn = $('connectBtn'), connectSection = $('connectSection');
+  const connBanner = $('connBanner');
+  const dropzone = $('dropzone'), dzSub = $('dzSub'), fileInput = $('fileInput');
+  const sendList = $('sendList'), sendActions = $('sendActions'), sendBtn = $('sendBtn'), clearBtn = $('clearBtn');
+  const receiveList = $('receiveList'), receiveEmpty = $('receiveEmpty');
+  const tabSend = $('tabSend'), tabReceive = $('tabReceive'), sendPanel = $('sendPanel'), receivePanel = $('receivePanel');
+  const radarSweep = $('radarSweep'), radarBlip = $('radarBlip');
+  const toastEl = $('toast');
+
+  const CHUNK_SIZE = 64 * 1024;
+  const MAX_FILE_SIZE = 256 * 1024 * 1024;
+  const MAX_ACTIVE_TRANSFERS = 3;
+  const MAX_TRANSFER_ID_LENGTH = 64;
+  const TRANSFER_TIMEOUT_MS = 30000;
+  const INCOMING_TIMEOUT_MS = 60000;
+  const COMPLETED_TRANSFER_TTL_MS = 10 * 60 * 1000;
+  const INCOMING_TOTAL_LIMIT = MAX_FILE_SIZE;
+  let peer = null;
+  let conn = null;
+  let paired = false;
+  let myCode = '';
+  let queuedFiles = [];
+  const incomingMeta = Object.create(null);
+  const responses = new Map();
+  let incomingTotalBytes = 0;
+  let sending = false;
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(()=>toastEl.classList.remove('show'), 2400);
+  }
+
+  function fmtBytes(b){
+    if(b < 1024) return b + ' B';
+    if(b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+    if(b < 1024*1024*1024) return (b/1024/1024).toFixed(1) + ' MB';
+    return (b/1024/1024/1024).toFixed(2) + ' GB';
+  }
+
+  function isValidTransferId(id){
+    return typeof id === 'string' && id.length > 0 && id.length <= MAX_TRANSFER_ID_LENGTH && /^[A-Za-z0-9_-]+$/.test(id);
+  }
+
+  function isValidFileMeta(msg){
+    return msg && typeof msg.name === 'string' && msg.name.length > 0 && msg.name.length <= 255 &&
+      Number.isSafeInteger(msg.size) && msg.size >= 0 && msg.size <= MAX_FILE_SIZE;
+  }
+
+  function armIncomingTimeout(id, ttl){
+    const m = incomingMeta[id];
+    if(!m) return;
+    if(m.timer) clearTimeout(m.timer);
+    m.timer = setTimeout(() => abortIncomingTransfer(id), ttl);
+  }
+
+  function abortIncomingTransfer(id){
+    const m = incomingMeta[id];
+    if(!m) return;
+    if(m.timer) clearTimeout(m.timer);
+    if(m.url){ try{ URL.revokeObjectURL(m.url); }catch(e){} }
+    incomingTotalBytes = Math.max(0, incomingTotalBytes - (m.size || 0));
+    delete incomingMeta[id];
+    const row = $('rrow_' + id);
+    if(row) row.remove();
+    if(!Object.keys(incomingMeta).length) receiveEmpty.style.display = '';
+  }
+
+  function abortUnfinishedTransfers(){
+    for(const [id, transfer] of Object.entries(incomingMeta)){
+      if(!transfer.completed) abortIncomingTransfer(id);
+    }
+  }
+
+  function setStatus(state, text){    statusDot.className = 'dot' + (state ? ' ' + state : '');
+    statusText.textContent = text;
+  }
+
+  function randCode(){
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint32Array(8);
+    globalThis.crypto.getRandomValues(bytes);
+    let s = '';
+    for(let i=0;i<8;i++) s += chars[bytes[i] % chars.length];
+    return s;
+  }
+
+  function initPeer(){
+    setStatus('warn', 'connecting…');
+    const code = randCode();
+    peer = new Peer('shareover-' + code, {
+      debug: 0
+    });
+
+    peer.on('open', id => {
+      myCode = code;
+      myIdEl.innerHTML = code.slice(0,4) + '<span class="dash">·</span>' + code.slice(4);
+      setStatus('live', 'ready to pair');
+      radarSweep.classList.remove('paused');
+      renderQR(code);
+      checkHash();
+    });
+
+    peer.on('connection', c => {
+      // incoming connection from a sender
+      if(conn){ c.close(); return; }
+      setupConnection(c, true);
+    });
+
+    peer.on('error', err => {
+      console.error(err);
+      if(err.type === 'unavailable-id'){
+        // retry with a new code
+        peer.destroy();
+        setTimeout(initPeer, 300);
+      } else if(err.type === 'peer-unavailable'){
+        toast('No device found with that code');
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Connect';
+      } else {
+        setStatus('', 'connection issue');
+      }
+    });
+
+    peer.on('disconnected', () => {
+      setStatus('warn', 'reconnecting…');
+      peer.reconnect();
+    });
+  }
+
+  function renderQR(code){
+    qrBox.innerHTML = '';
+    const url = location.href.split('#')[0] + '#c=' + code;
+    new QRCode(qrBox, {
+      text: url,
+      width: 80, height: 80,
+      colorDark: '#0a0d10',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  copyIdBtn.addEventListener('click', () => {
+    if(!myCode) return;
+    navigator.clipboard.writeText(myCode).then(()=>toast('Code copied'));
+  });
+
+  // ---------- Tabs ----------
+  tabSend.addEventListener('click', () => switchTab('send'));
+  tabReceive.addEventListener('click', () => switchTab('receive'));
+  function switchTab(mode){
+    tabSend.classList.toggle('active', mode==='send');
+    tabReceive.classList.toggle('active', mode==='receive');
+    sendPanel.style.display = mode==='send' ? 'block' : 'none';
+    receivePanel.style.display = mode==='receive' ? 'block' : 'none';
+  }
+
+  // ---------- Connect flow ----------
+  connectBtn.addEventListener('click', doConnect);
+  peerInput.addEventListener('keydown', e => { if(e.key === 'Enter') doConnect(); });
+  peerInput.addEventListener('input', () => {
+    peerInput.value = peerInput.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+  });
+
+  function doConnect(){
+    if(conn) return;
+    const code = peerInput.value.trim().toUpperCase();
+    if(code.length < 8){ toast('Enter an 8-character code'); return; }
+    if(code === myCode){ toast('Cannot connect to your own device code'); return; }
+    if(!peer || peer.disconnected){ toast('Still connecting to network, try again in a second'); return; }
+    connectBtn.disabled = true;
+    connectBtn.textContent = 'Connecting…';
+    const c = peer.connect('shareover-' + code, { reliable: true });
+    setupConnection(c, false);
+  }
+
+  function setupConnection(c, incoming){
+    conn = c;
+    const pairingTimer = setTimeout(() => {
+      disconnect();
+      c.close();
+    }, 30000);
+    connectSection.style.display = 'none';
+    connBanner.style.display = 'flex';
+
+    const otherCode = (c.peer || '').replace(/^shareover-/,'');
+    connBanner.replaceChildren();
+    const who = document.createElement('div');
+    who.className = 'who';
+    const dot = document.createElement('span');
+    dot.className = 'dot live';
+    const label = document.createElement('span');
+    label.textContent = incoming ? 'Pairing request from ' : 'Waiting for approval from ';
+    const peerLabel = document.createElement('b');
+    peerLabel.textContent = otherCode;
+    who.append(dot,label,peerLabel);
+    const discBtn = document.createElement('button');
+    discBtn.className = 'disconnect-btn';
+    discBtn.type = 'button';
+    discBtn.textContent = 'disconnect';
+    discBtn.addEventListener('click', () => c.close());
+    connBanner.append(who,discBtn);
+    if(incoming){
+      const accept = document.createElement('button');
+      accept.className = 'disconnect-btn';
+      accept.type = 'button';
+      accept.textContent = 'Accept pairing';
+      accept.disabled = !c.open;
+      c.on('open', () => { accept.disabled = false; });
+      accept.addEventListener('click', () => {
+        if(conn !== c || !c.open) return;
+        try { c.send({type:'paired'}); }
+        catch { disconnect(); c.close(); return; }
+        accept.remove();
+        completePairing();
+      });
+      connBanner.insertBefore(accept,discBtn);
+    }
+
+    function completePairing(){
+      clearTimeout(pairingTimer);
+      paired = true;
+      label.textContent = 'Connected to ';
+      dropzone.classList.remove('disabled');
+      dzSub.textContent = 'Drop files here, or click to browse';
+      radarBlip.classList.remove('show');
+      void radarBlip.offsetWidth;
+      radarBlip.classList.add('show');
+      radarSweep.classList.add('paused');
+      setStatus('live', 'peer connected');
+    }
+
+    c.on('data', msg => {
+      if(conn !== c) return;
+      if(!paired){
+        if(!incoming && msg?.type === 'paired') completePairing();
+        return;
+      }
+      handleData(c, msg);
+    });
+    function disconnect(){
+      if(conn !== c) return;
+      clearTimeout(pairingTimer);
+      for(const settle of responses.values()) settle(false);
+      responses.clear();
+      paired = false;
+      connBanner.style.display = 'none';
+      connectSection.style.display = 'block';
+      dropzone.classList.add('disabled');
+      dzSub.textContent = 'Connect to a device above to enable sending';
+      abortUnfinishedTransfers();
+      conn = null;
+      connectBtn.disabled = false;
+      connectBtn.textContent = 'Connect';
+      radarSweep.classList.remove('paused');
+      setStatus('live', 'ready to pair');
+      toast('Disconnected');
+    }
+    c.on('close', disconnect);
+    c.on('error', err => { console.error(err); disconnect(); c.close(); });
+  }
+  // ---------- Sending ----------
+  dropzone.addEventListener('click', () => { if(paired && !sending) fileInput.click(); });
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); if(paired && !sending) dropzone.classList.add('drag'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+    if(!paired || sending) return;
+    addFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value=''; });
+
+  function addFiles(fileListObj){
+    if(!paired || sending) return;
+    const allFiles = Array.from(fileListObj);
+    const rejected = allFiles.filter(f => f && f.size > MAX_FILE_SIZE).length;
+    if(rejected) toast('Files larger than 256 MiB were skipped');
+    const files = allFiles.filter(f => f && typeof f.name === 'string' && f.name.length <= 255 && Number.isSafeInteger(f.size) && f.size <= MAX_FILE_SIZE);
+    files.forEach(f => {
+      const id = 'f_' + (crypto?.randomUUID ? crypto.randomUUID().replace(/-/g,'').slice(0,24) : Math.random().toString(36).slice(2,26));
+      queuedFiles.push({id,file:f,status:'queued'});
+    });
+    renderSendList();
+  }
+  function renderSendList(){
+    sendList.innerHTML = '';
+    sendActions.style.display = queuedFiles.length ? 'flex' : 'none';
+    queuedFiles.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'file-item';
+      row.id = 'row_' + item.id;
+      row.innerHTML = `
+        <div class="file-icon">${fileSvg()}</div>
+        <div class="file-meta">
+          <div class="file-name">${escapeHtml(item.file.name)}</div>
+          <div class="file-sub">${fmtBytes(item.file.size)}</div>
+          <div class="file-progress"><div class="file-progress-fill" id="fill_${item.id}"></div></div>
+        </div>
+        <div class="file-status" id="status_${item.id}">${item.status === 'queued' ? 'queued' : ''}</div>
+        <button class="file-remove" data-id="${item.id}">×</button>
+      `;
+      sendList.appendChild(row);
+    });
+    sendList.querySelectorAll('.file-remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if(sending) return;
+        queuedFiles = queuedFiles.filter(q => q.id !== btn.dataset.id);
+        renderSendList();
+      });
+    });
+  }
+
+  clearBtn.addEventListener('click', () => { if(!sending){ queuedFiles = []; renderSendList(); } });
+
+  sendBtn.addEventListener('click', async () => {
+    if(!paired || !conn?.open || sending) return;
+    const activeConnection = conn;
+    sending = true;
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending…';
+    try{
+      for(const item of queuedFiles){
+        if(item.status === 'done') continue;
+        await sendFile(activeConnection, item);
+      }
+    }finally{
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send files';
+      sending = false;
+    }
+    const failed = queuedFiles.filter(item => item.status === 'error').length;
+    toast(failed ? failed + ' file(s) failed' : 'All files sent');
+  });
+
+  function waitForResponse(c, message, expectedType, timeout){
+    return new Promise(resolve => {
+      const key = expectedType + ':' + message.id;
+      const timer = setTimeout(() => settle(false), timeout);
+      function settle(accepted){
+        clearTimeout(timer);
+        responses.delete(key);
+        resolve(accepted);
+      }
+      responses.set(key, settle);
+      try { c.send(message); } catch { settle(false); }
+    });
+  }
+
+  async function sendFile(c, item){
+    const {file} = item;
+    const id = crypto.randomUUID();
+    const statusEl = $('status_' + item.id);
+    const fillEl = $('fill_' + item.id);
+    const checkConnection = () => {
+      if(c !== conn || !c.open || !paired) throw new Error('disconnected');
+    };
+    try{
+      checkConnection();
+      statusEl.textContent = 'awaiting approval';
+      fillEl.style.width = '0%';
+      if(!await waitForResponse(c, {type:'meta',id,name:file.name,size:file.size}, 'offer', INCOMING_TIMEOUT_MS)){
+        throw new Error('offer declined or expired');
+      }
+      for(let offset = 0; offset < file.size; offset += CHUNK_SIZE){
+        const deadline = Date.now() + TRANSFER_TIMEOUT_MS;
+        while(c.dataChannel?.bufferedAmount > 8 * CHUNK_SIZE){
+          checkConnection();
+          if(Date.now() > deadline) throw new Error('send timed out');
+          await new Promise(resolve => setTimeout(resolve, 30));
+        }
+        const data = await file.slice(offset, offset + CHUNK_SIZE).arrayBuffer();
+        checkConnection();
+        c.send({type:'chunk',id,data});
+        const progress = Math.round((offset + data.byteLength) / file.size * 100) + '%';
+        fillEl.style.width = progress;
+        statusEl.textContent = progress;
+      }
+      checkConnection();
+      if(!await waitForResponse(c, {type:'done',id}, 'receipt', TRANSFER_TIMEOUT_MS)){
+        throw new Error('delivery not confirmed');
+      }
+      fillEl.style.width = '100%';
+      statusEl.textContent = 'sent';
+      statusEl.classList.add('ok');
+      item.status = 'done';
+    }catch(error){
+      statusEl.textContent = error.message || 'failed';
+      item.status = 'error';
+      if(c === conn && c.open){
+        try { c.send({type:'cancel',id}); } catch {}
+      }
+    }
+  }
+  // ---------- Receiving ----------
+  function handleData(c, msg){
+    if(!msg||typeof msg!=='object'||typeof msg.type!=='string')return;
+    if(!isValidTransferId(msg.id)) return;
+    if(msg.type === 'offer' || msg.type === 'receipt'){
+      responses.get(msg.type + ':' + msg.id)?.(msg.accepted === true);
+      return;
+    }
+    if(msg.type === 'cancel'){
+      const current = incomingMeta[msg.id];
+      if(current && !current.completed) abortIncomingTransfer(msg.id);
+      return;
+    }
+    function reply(type, accepted){
+      try { c.send({type,id:msg.id,accepted}); } catch {}
+    }
+    if(msg.type==='meta'){
+      if(!isValidFileMeta(msg) || incomingMeta[msg.id] ||
+         Object.keys(incomingMeta).length >= MAX_ACTIVE_TRANSFERS ||
+         incomingTotalBytes + msg.size > INCOMING_TOTAL_LIMIT){
+        reply('offer', false);
+        return;
+      }
+      const transfer = {name:msg.name,size:msg.size,chunks:[],received:0,url:null,accepted:false,completed:false,timer:null};
+      incomingMeta[msg.id] = transfer;
+      incomingTotalBytes += msg.size;
+      armIncomingTimeout(msg.id, INCOMING_TIMEOUT_MS);
+      switchTab('receive');
+      renderReceiveRow(msg.id, accepted => {
+        if(c !== conn || incomingMeta[msg.id] !== transfer) return;
+        if(accepted){
+          transfer.accepted = true;
+          armIncomingTimeout(msg.id, INCOMING_TIMEOUT_MS);
+        }else abortIncomingTransfer(msg.id);
+        reply('offer', accepted);
+      });
+      return;
+    }
+    if(msg.type==='chunk'){
+      const m=incomingMeta[msg.id]; if(!m?.accepted||m.completed)return;
+      const expected = Math.min(CHUNK_SIZE, m.size - m.received);
+      const binary = msg.data instanceof ArrayBuffer || ArrayBuffer.isView(msg.data);
+      if(!binary || !expected || msg.data.byteLength !== expected){
+        abortIncomingTransfer(msg.id); toast('Invalid transfer chunk'); return;
+      }
+      const chunk = msg.data instanceof ArrayBuffer ? msg.data :
+        msg.data.buffer.slice(msg.data.byteOffset, msg.data.byteOffset + msg.data.byteLength);
+      m.chunks.push(chunk); m.received+=chunk.byteLength;
+      armIncomingTimeout(msg.id, INCOMING_TIMEOUT_MS);
+      const pct=m.size===0?100:Math.min(100,Math.round(m.received/m.size*100));
+      const fill=$('rfill_'+msg.id), status=$('rstatus_'+msg.id);
+      if(fill)fill.style.width=pct+'%'; if(status)status.textContent=pct+'%'; return;
+    }
+    if(msg.type==='done'){
+      const m=incomingMeta[msg.id];
+      if(!m?.accepted || m.completed || m.received !== m.size){
+        reply('receipt', false);
+        if(m && !m.completed) abortIncomingTransfer(msg.id);
+        return;
+      }
+      const blob=new Blob(m.chunks,{type:'application/octet-stream'});
+      m.chunks=[]; m.url=URL.createObjectURL(blob); m.completed=true;
+      armIncomingTimeout(msg.id, COMPLETED_TRANSFER_TTL_MS);
+      const status=$('rstatus_'+msg.id);
+      if(status){
+        const link=document.createElement('a');
+        link.className='download-link'; link.href=m.url; link.download=m.name; link.textContent='Download';
+        link.addEventListener('click',()=>setTimeout(()=>{
+          if(incomingMeta[msg.id] === m) abortIncomingTransfer(msg.id);
+        },1000),{once:true});
+        status.replaceWith(link);
+      }
+      toast('Received '+m.name);
+      reply('receipt', true);
+    }
+  }
+  function renderReceiveRow(id, answer){
+    if(!isValidTransferId(id))return;
+    receiveEmpty.style.display='none';
+    const m=incomingMeta[id]; if(!m)return;
+    const row=document.createElement('div'); row.className='file-item'; row.id='rrow_'+id;
+    const icon=document.createElement('div'); icon.className='file-icon'; icon.innerHTML=fileSvg();
+    const meta=document.createElement('div'); meta.className='file-meta';
+    const name=document.createElement('div'); name.className='file-name'; name.textContent=m.name;
+    const sub=document.createElement('div'); sub.className='file-sub'; sub.textContent=fmtBytes(m.size);
+    const progress=document.createElement('div'); progress.className='file-progress';
+    const fill=document.createElement('div'); fill.className='file-progress-fill'; fill.id='rfill_'+id;
+    progress.appendChild(fill); meta.append(name,sub,progress);
+    const status=document.createElement('div'); status.className='file-status'; status.id='rstatus_'+id;
+    for(const accepted of [true, false]){
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'disconnect-btn';
+      button.textContent = accepted ? 'Accept file' : 'Decline';
+      button.addEventListener('click', () => {
+        status.textContent = accepted ? '0%' : 'Declined';
+        answer(accepted);
+      });
+      status.appendChild(button);
+    }
+    row.append(icon,meta,status); receiveList.appendChild(row);
+  }
+  function fileSvg(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+  }
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- Auto-connect via URL hash ----------
+  function checkHash(){
+    const code = new URLSearchParams(location.hash.slice(1)).get('c')?.toUpperCase();
+    if(code && /^[A-Z0-9]{8}$/.test(code) && code !== myCode) peerInput.value = code;
+  }
+
+  addEventListener('hashchange', checkHash);
+  initPeer();
+})();
+</script>
+</body>
+</html>

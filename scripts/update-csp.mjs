@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pages = ['index.html', 'projekty.html', 'privacy.html', 'licenses.html'];
-for (const directory of ['airdock', 'clipforge', 'homepage', 'vidcompress']) {
+for (const directory of ['shareover', 'clipforge', 'homepage', 'vidcompress']) {
   for (const file of readdirSync(path.join(root, directory))) {
     if (file.endsWith('.html')) pages.push(directory + '/' + file);
   }
@@ -22,7 +22,7 @@ for (const page of pages) {
   const wasm = ffmpeg;
   const connect = ["'self'"];
   if (ffmpeg) connect.push('blob:');
-  if (page.startsWith('airdock/')) connect.push('https://0.peerjs.com', 'wss://0.peerjs.com');
+  if (page.startsWith('shareover/')) connect.push('https://0.peerjs.com', 'wss://0.peerjs.com');
   if (page.startsWith('homepage/')) connect.push('https://api.open-meteo.com');
   const policy = [
     "default-src 'none'",

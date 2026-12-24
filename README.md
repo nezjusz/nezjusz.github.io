@@ -9,7 +9,7 @@ My portfolio and a set of small tools that run in the browser: **https://nezjusz
 | [vidcompress](https://nezjusz.github.io/vidcompress/) | Compresses a video to a target size |
 | [Bulk compressor](https://nezjusz.github.io/vidcompress/bulkcompress.html) | Compresses several videos in one go |
 | [GIF maker](https://nezjusz.github.io/vidcompress/gifmaker.html) | Turns a clip into a GIF |
-| [Airdock](https://nezjusz.github.io/airdock/) | Sends files between two devices over WebRTC |
+| [Shareover](https://nezjusz.github.io/shareover/) | Sends files between two devices over WebRTC |
 | [Simple Homepage](https://nezjusz.github.io/homepage/) | A start page with search, weather and notes |
 
 The video tools process files on your device and never upload them. The [privacy page](https://nezjusz.github.io/privacy.html#en) lists the services some tools contact.

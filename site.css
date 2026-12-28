@@ -20,6 +20,10 @@ nav a:hover,nav [aria-current]{text-decoration:underline;text-decoration-color:v
 .hero p{max-width:44ch;margin-block:20px 28px;color:var(--z-muted);font-size:1.15rem}
 .shot{height:440px;overflow:hidden;border-radius:28px;background:linear-gradient(#5c3560,#e0705f);padding:28px 28px 0;display:grid;justify-items:center;align-items:start}
 .shot img{display:block;width:250px;height:auto;border-radius:16px 16px 0 0}
+.sizes{align-items:center;padding-bottom:28px}
+.sizes div{display:grid;gap:12px;width:min(100%,330px);padding:28px;border-radius:24px;background:var(--z-bg);color:var(--z-muted)}
+.sizes i{height:26px;border-radius:99px;background:var(--z-line)}
+.sizes i:last-child{width:30%;background:var(--z-coral)}
 .actions{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;gap:9px;font-weight:600;padding:12px 22px;border:2px solid var(--z-coral);border-radius:99px;background:var(--z-coral);color:var(--z-on-coral);text-decoration:none}
 .btn:hover{background:var(--z-coral-hover);border-color:var(--z-coral-hover)}

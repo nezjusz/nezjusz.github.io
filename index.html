@@ -7,13 +7,13 @@
 <script src="translations.js"></script>
 <script src="i18n.js"></script>
 <title>nezjusz — portfolio</title>
-<meta name="description" content="Aplikacje i narzędzia: CodeDroid na Androida, kompresja wideo w przeglądarce i inne projekty.">
+<meta name="description" content="Kompresja wideo w przeglądarce, CodeDroid na Androida i inne projekty.">
 <meta name="theme-color" content="#251a30">
 <link rel="canonical" href="https://nezjusz.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pl_PL">
 <meta property="og:title" content="nezjusz — portfolio">
-<meta property="og:description" content="Aplikacje i narzędzia: CodeDroid na Androida, kompresja wideo w przeglądarce i inne projekty.">
+<meta property="og:description" content="Kompresja wideo w przeglądarce, CodeDroid na Androida i inne projekty.">
 <meta property="og:url" content="https://nezjusz.github.io/">
 <meta property="og:image" content="https://nezjusz.github.io/og.png">
 <meta property="og:image:width" content="1200">
@@ -31,22 +31,30 @@
 <main class="wrap">
   <section class="hero">
     <div>
-      <h1>Aplikacje i&nbsp;narzędzia</h1>
-      <p>CodeDroid pozwala sterować sesjami OpenCode na komputerze z telefonu z Androidem.</p>
+      <h1>Zmniejsz film w&nbsp;przeglądarce</h1>
+      <p>Wybierz rozmiar, np. 8&nbsp;MB, a vidcompress zrobi resztę na Twoim urządzeniu. Nic nie jest wysyłane.</p>
       <div class="actions">
-        <a class="btn" href="https://github.com/nezjusz/codedroid"><svg class="ico" aria-hidden="true"><use href="icons.svg#phone"/></svg>Zobacz CodeDroid</a>
-        <a class="btn alt" href="projekty.html">Wszystkie projekty<svg class="ico" aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+        <a class="btn" href="./vidcompress/">Skompresuj film<svg class="ico" aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+        <a class="btn alt" href="projekty.html">Wszystkie projekty</a>
       </div>
     </div>
-    <figure class="shot"><img src="codedroid-sessions.jpg" width="540" height="1169" alt="Lista sesji OpenCode w aplikacji CodeDroid na Androidzie"></figure>
+    <figure class="shot sizes" aria-hidden="true"><div><span>Przed kompresją</span><i></i><span>Po kompresji</span><i></i></div></figure>
   </section>
   <section>
     <div class="head"><h2>W przeglądarce</h2><a href="projekty.html">Wszystkie narzędzia</a></div>
     <div class="tools">
-    <a class="tool" href="./vidcompress/"><img src="vidcompress/favicon.svg" width="48" height="48" alt=""><h3>Video Compression Tool</h3><p>Lokalna kompresja filmów w przeglądarce z użyciem ffmpeg.wasm.</p></a>
+    <a class="tool" href="./vidcompress/bulkcompress.html"><img src="vidcompress/bulk.svg" width="48" height="48" alt=""><h3>Bulk Video Compressor</h3><p>Kompresja wielu plików wideo za jednym razem.</p></a>
     <a class="tool" href="./kerf/"><img src="kerf/favicon.svg" width="48" height="48" alt=""><h3>Kerf</h3><p>Edytor wideo w przeglądarce: cięcie, łączenie, napisy, obrazy i dźwięk.</p></a>
     <a class="tool" href="./vidcompress/gifmaker.html"><img src="vidcompress/gif.svg" width="48" height="48" alt=""><h3>Video to GIF Maker</h3><p>Konwersja klipów wideo do GIF&#8209;ów w przeglądarce.</p></a>
     </div>
+  </section>
+  <section class="hero">
+    <div>
+      <h2>CodeDroid</h2>
+      <p>CodeDroid pozwala sterować sesjami OpenCode na komputerze z telefonu z Androidem.</p>
+      <a class="btn alt" href="https://github.com/nezjusz/codedroid"><svg class="ico" aria-hidden="true"><use href="icons.svg#phone"/></svg>Zobacz CodeDroid</a>
+    </div>
+    <figure class="shot"><img src="codedroid-sessions.jpg" width="540" height="1169" loading="lazy" alt="Lista sesji OpenCode w aplikacji CodeDroid na Androidzie"></figure>
   </section>
   <section>
     <div class="head"><h2>Repozytoria</h2><a href="projekty.html#repozytoria">Wszystkie repozytoria</a></div>

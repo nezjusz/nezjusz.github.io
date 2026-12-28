@@ -43,6 +43,7 @@ section{padding-block:34px}
 .prose+.prose{border-top:1px solid var(--z-line)}
 .prose h2{font-size:1.25rem;margin:34px 0 10px}
 .prose h1+p{margin-top:20px}
+.prose p+p{margin-top:14px}
 .prose ul{margin:0;padding-left:1.2em}
 .prose li+li{margin-top:12px}
 .prose .date{margin-top:28px;color:var(--z-muted)}

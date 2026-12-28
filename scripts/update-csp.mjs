@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pages = ['index.html', 'projekty.html', 'privacy.html', 'licenses.html'];
-for (const directory of ['kerf', 'newyear', 'shareover', 'vidcompress']) {
+for (const directory of ['kerf', 'newyear', 'vidcompress']) {
   for (const file of readdirSync(path.join(root, directory))) {
     if (file.endsWith('.html')) pages.push(directory + '/' + file);
   }
@@ -22,7 +22,6 @@ for (const page of pages) {
   const wasm = ffmpeg;
   const connect = ["'self'"];
   if (ffmpeg) connect.push('blob:');
-  if (page.startsWith('shareover/')) connect.push('https://0.peerjs.com', 'wss://0.peerjs.com');
   const policy = [
     "default-src 'none'",
     ["script-src 'self'", ...(ffmpeg ? ['blob:'] : []), ...(wasm ? ["'wasm-unsafe-eval'"] : []), ...hashes].join(' '),

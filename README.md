@@ -11,6 +11,7 @@ My portfolio and a set of small tools that run in the browser: **https://nezjusz
 | [GIF maker](https://nezjusz.github.io/vidcompress/gifmaker.html) | Turns a clip into a GIF |
 | [Kerf](https://nezjusz.github.io/kerf/) | Edits video: cut, join, add text, pictures and sound |
 | [Shareover](https://nezjusz.github.io/shareover/) | Sends files between two devices over WebRTC |
+| [New Year countdown](https://nezjusz.github.io/newyear/) | Counts down to the next New Year |
 
 The video tools process files on your device and never upload them. The [privacy page](https://nezjusz.github.io/privacy.html) lists the services some tools contact.
 

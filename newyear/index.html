@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../translations.js"></script>
+<script src="../i18n.js"></script>
+<title>Odliczanie do Nowego Roku — nezjusz</title>
+<meta name="description" content="Ile dni, godzin, minut i sekund zostało do Nowego Roku.">
+<meta name="theme-color" content="#251a30">
+<link rel="canonical" href="https://nezjusz.github.io/newyear/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="Odliczanie do Nowego Roku — nezjusz">
+<meta property="og:description" content="Ile dni, godzin, minut i sekund zostało do Nowego Roku.">
+<meta property="og:url" content="https://nezjusz.github.io/newyear/">
+<meta property="og:image" content="https://nezjusz.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="newyear.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="wrap bar">
+  <a class="brand" href="../index.html"><img src="../favicon.svg" width="34" height="34" alt="">nezjusz.</a>
+  <nav><a href="../projekty.html"><svg class="ico" aria-hidden="true"><use href="../icons.svg#grid"/></svg>Projekty</a><a href="https://github.com/nezjusz"><svg class="ico" aria-hidden="true"><use href="../icons.svg#code"/></svg>GitHub</a><button type="button" class="lang" translate="no" aria-label="Polski / English"><span>PL</span><span>EN</span></button></nav>
+</header>
+<main class="wrap count">
+  <h1><span id="label">Do Nowego Roku zostało</span> <span id="year"></span></h1>
+  <p id="passed"></p>
+  <div id="timer" role="timer" translate="no">
+    <div id="day"><b></b><span></span></div>
+    <div id="hour"><b></b><span></span></div>
+    <div id="minute"><b></b><span></span></div>
+    <div id="second"><b></b><span></span></div>
+  </div>
+</main>
+<footer><div class="wrap bar"><b>nezjusz.</b><nav><a href="../privacy.html"><svg class="ico" aria-hidden="true"><use href="../icons.svg#shield"/></svg>Prywatność</a><a href="../licenses.html"><svg class="ico" aria-hidden="true"><use href="../icons.svg#doc"/></svg>Licencje</a><a href="https://github.com/nezjusz"><svg class="ico" aria-hidden="true"><use href="../icons.svg#code"/></svg>Profil na GitHubie</a></nav></div></footer>
+</body>
+</html>

@@ -40,6 +40,14 @@ const TRANSLATIONS = [
   ['Interactive snow on the Windows desktop.', 'Interaktywny śnieg na pulpicie Windows.'],
   ['Creates SRT subtitles with Whisper.', 'Generowanie napisów SRT za pomocą Whisper.'],
 
+  // ---------- New Year countdown ----------
+  ['New Year countdown — nezjusz', 'Odliczanie do Nowego Roku — nezjusz'],
+  ['New Year countdown', 'Odliczanie do Nowego Roku'],
+  ['How many days, hours, minutes and seconds are left until the New Year.', 'Ile dni, godzin, minut i sekund zostało do Nowego Roku.'],
+  ['Time left until the New Year', 'Do Nowego Roku zostało'],
+  ['Happy New Year!', 'Szczęśliwego Nowego Roku!'],
+  ['{}% of {} is behind us', '{}% roku {} za nami'],
+
   // ---------- all tools ----------
   ['Compress', 'Kompresja'],
   ['Bulk', 'Wiele filmów'],

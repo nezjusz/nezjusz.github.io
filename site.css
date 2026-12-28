@@ -32,6 +32,7 @@ nav a:hover,nav [aria-current]{text-decoration:underline;text-decoration-color:v
 section{padding-block:34px}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 20px;margin-bottom:22px}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(min-width:701px){.tools.pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tool{display:block;text-decoration:none;background:var(--z-panel);border-radius:28px;padding:24px;transition:background .15s}
 .tool img{display:block;margin-bottom:16px}
 .tool:hover{background:var(--z-raised)}

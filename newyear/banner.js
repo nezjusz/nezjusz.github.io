@@ -1,4 +1,4 @@
-// Home page banner, shown only in December: Christmas first, then New Year
+// Home page banner, shown only in December: Wigilia (24 December) first, then New Year
 import { timeLeft } from './time.js';
 
 const banner = document.getElementById('newyear');
@@ -7,12 +7,12 @@ const label = banner.querySelector('span');
 function message(now) {
   const pl = i18n.lang === 'pl';
   const day = now.getDate(), year = now.getFullYear();
-  if (day === 25 || day === 26) return pl ? 'Wesołych Świąt!' : 'Merry Christmas!';
-  const christmas = day < 25;
-  const left = timeLeft(now, christmas ? new Date(year, 11, 25) : new Date(year + 1, 0, 1));
+  if (day >= 24 && day <= 26) return pl ? 'Wesołych Świąt!' : 'Merry Christmas!';
+  const wigilia = day < 24;
+  const left = timeLeft(now, wigilia ? new Date(year, 11, 24) : new Date(year + 1, 0, 1));
   const unit = Object.keys(left).find(name => left[name]);
   const when = new Intl.RelativeTimeFormat(i18n.lang).format(left[unit], unit);
-  if (christmas) return pl ? `Święta już ${when}` : `Christmas is ${when}`;
+  if (wigilia) return pl ? `Wigilia już ${when}` : `Christmas Eve is ${when}`;
   return pl ? `Nowy Rok już ${when}` : `New Year is ${when}`;
 }
 

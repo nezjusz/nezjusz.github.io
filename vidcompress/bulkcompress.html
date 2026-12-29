@@ -6,14 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="../translations.js"></script>
 <script src="../i18n.js"></script>
-    <title>Bulk Video Compressor: 10 Videos at Once, No Upload — vidcompress</title>
-    <meta name="description" content="Free bulk video compressor that runs in your browser. Queue up to 10 videos and compress each one to the size you pick. Nothing is uploaded.">
+    <title>vidcompress // Local Bulk Video Compressor</title>
+    <meta name="description" content="Compress up to 10 videos to a target size in one go. It runs on your device, so nothing is uploaded.">
     <link rel="canonical" href="https://nezjusz.github.io/vidcompress/bulkcompress.html">
     <meta name="theme-color" content="#251a30">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="nezjusz">
     <meta property="og:title" content="Bulk video compressor — up to 10 videos at once">
-    <meta property="og:description" content="Free bulk video compressor that runs in your browser. Queue up to 10 videos and compress each one to the size you pick. Nothing is uploaded.">
+    <meta property="og:description" content="Compress up to 10 videos to a target size in one go. It runs on your device, so nothing is uploaded.">
     <meta property="og:url" content="https://nezjusz.github.io/vidcompress/bulkcompress.html">
     <meta property="og:image" content="https://nezjusz.github.io/og/bulkcompress.png">
     <meta property="og:image:width" content="1200">
@@ -278,7 +278,6 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-amber-400/30 selection:text-white antialiased overflow-x-hidden">
-<div data-nosnippet style="display:contents">
 <nav class="z-nav" aria-label="nezjusz">
   <a class="z-nav-home" href="../index.html"><img src="../favicon.svg" alt="">nezjusz.</a>
   <a href="../vidcompress/"><img src="../vidcompress/favicon.svg" alt="">Compress</a>
@@ -287,7 +286,6 @@
   <a href="../kerf/"><img src="../kerf/favicon.svg" alt="">Kerf</a>
   <button type="button" class="lang" translate="no" aria-label="Polski / English"><span>PL</span><span>EN</span></button>
 </nav>
-</div>
 
 
 
@@ -303,7 +301,7 @@
             <span class="text-lg font-semibold tracking-tight">vidcompress</span>
         </div>
         <div class="flex items-center gap-3">
-            <div id="loadingStatus" data-nosnippet class="status-badge status-init" role="status">
+            <div id="loadingStatus" class="status-badge status-init" role="status">
                 <span class="dot"></span>
                 Loading engine
             </div>
@@ -317,7 +315,7 @@
             <!-- Step 1: Upload (Visible Initially) -->
             <div id="uploadView" class="space-y-6">
                 <div class="text-center space-y-2">
-                    <h1 class="text-2xl font-semibold tracking-tight">Compress several videos at once</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight">Shrink your videos, on this tab only</h1>
                     <p class="text-sm" style="color:var(--text-dim)">Compression runs locally via FFmpeg.wasm — nothing you drop here leaves your browser.</p>
                 </div>
 
@@ -494,30 +492,6 @@
             </div>
 
         </div>
-
-        <!-- Visible help text, also what search engines index -->
-        <article class="about" data-lang="en">
-            <h2>How to compress several videos at once</h2>
-            <ol>
-                <li>Drop in up to 10 videos. MP4, MOV, MKV and WebM files work, up to 2 GB each.</li>
-                <li>Pick 8, 10, 20 or 50 MB, or type your own size. It applies to each video, not to all of them together.</li>
-                <li>Start the queue and download the finished MP4 files.</li>
-            </ol>
-            <h2>Are my videos uploaded?</h2>
-            <p>No. FFmpeg runs inside this page, so the videos stay on your device.</p>
-            <p>Only have one file? Use the <a href="./">video compressor</a>. You can also <a href="gifmaker.html">turn a video into a GIF</a>.</p>
-        </article>
-        <article class="about" lang="pl" data-lang="pl" hidden>
-            <h2>Jak skompresować kilka filmów naraz</h2>
-            <ol>
-                <li>Upuść do 10 filmów. Działają pliki MP4, MOV, MKV i WebM, każdy do 2 GB.</li>
-                <li>Wybierz 8, 10, 20 lub 50 MB albo wpisz własny rozmiar. Dotyczy on każdego filmu osobno, a nie wszystkich razem.</li>
-                <li>Uruchom kolejkę i pobierz gotowe pliki MP4.</li>
-            </ol>
-            <h2>Czy filmy są gdzieś wysyłane?</h2>
-            <p>Nie. FFmpeg działa wewnątrz tej strony, więc filmy zostają na Twoim urządzeniu.</p>
-            <p>Masz tylko jeden plik? Użyj <a href="./">kompresji pojedynczego filmu</a>. Możesz też <a href="gifmaker.html">zamienić wideo na GIF</a>.</p>
-        </article>
     </main>
 
     <!-- Footer -->

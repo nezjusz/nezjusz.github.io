@@ -6,14 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="../translations.js"></script>
 <script src="../i18n.js"></script>
-    <title>Compress Video to 8 MB or Any Size, No Upload — vidcompress</title>
-    <meta name="description" content="Free video compressor that runs in your browser. Pick 8, 10, 20 or 50 MB, or type your own size, and save an MP4. Your video is never uploaded.">
+    <title>vidcompress // Local Video Compressor</title>
+    <meta name="description" content="Compress a video to a target size such as 8 MB. It runs on your device, so nothing is uploaded.">
     <link rel="canonical" href="https://nezjusz.github.io/vidcompress/">
     <meta name="theme-color" content="#251a30">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="nezjusz">
     <meta property="og:title" content="vidcompress — shrink a video in your browser">
-    <meta property="og:description" content="Free video compressor that runs in your browser. Pick 8, 10, 20 or 50 MB, or type your own size, and save an MP4. Your video is never uploaded.">
+    <meta property="og:description" content="Compress a video to a target size such as 8 MB. It runs on your device, so nothing is uploaded.">
     <meta property="og:url" content="https://nezjusz.github.io/vidcompress/">
     <meta property="og:image" content="https://nezjusz.github.io/og/vidcompress.png">
     <meta property="og:image:width" content="1200">
@@ -263,7 +263,6 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-amber-400/30 selection:text-white antialiased overflow-x-hidden">
-<div data-nosnippet style="display:contents">
 <nav class="z-nav" aria-label="nezjusz">
   <a class="z-nav-home" href="../index.html"><img src="../favicon.svg" alt="">nezjusz.</a>
   <a href="../vidcompress/" aria-current="page"><img src="../vidcompress/favicon.svg" alt="">Compress</a>
@@ -272,7 +271,6 @@
   <a href="../kerf/"><img src="../kerf/favicon.svg" alt="">Kerf</a>
   <button type="button" class="lang" translate="no" aria-label="Polski / English"><span>PL</span><span>EN</span></button>
 </nav>
-</div>
 
 
 
@@ -288,7 +286,7 @@
             <span class="text-lg font-semibold tracking-tight">vidcompress</span>
         </div>
         <div class="flex items-center gap-3">
-            <div id="loadingStatus" data-nosnippet class="status-badge status-init" role="status">
+            <div id="loadingStatus" class="status-badge status-init" role="status">
                 <span class="dot"></span>
                 Loading engine
             </div>
@@ -302,7 +300,7 @@
             <!-- Step 1: Upload (Visible Initially) -->
             <div id="uploadView" class="space-y-6">
                 <div class="text-center space-y-2">
-                    <h1 class="text-2xl font-semibold tracking-tight">Compress a video in your browser</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight">Shrink a video, on this tab only</h1>
                     <p class="text-sm" style="color:var(--text-dim)">Compression runs locally via FFmpeg.wasm — nothing you drop here leaves your browser.</p>
                 </div>
 
@@ -495,38 +493,6 @@
             </div>
 
         </div>
-
-        <!-- Visible help text, also what search engines index -->
-        <article class="about" data-lang="en">
-            <h2>How to compress a video to a set size</h2>
-            <ol>
-                <li>Drop in a video, or browse for one. MP4, MOV, MKV and WebM files work, up to 2 GB.</li>
-                <li>Pick 8, 10, 20 or 50 MB, or type your own size.</li>
-                <li>Press Compress video, then download the MP4.</li>
-            </ol>
-            <h2>Is my video uploaded?</h2>
-            <p>No. FFmpeg runs inside this page, so the video stays on your device.</p>
-            <h2>Will it lose quality?</h2>
-            <p>Some. The smaller the size and the longer the video, the more you will notice. By default the video is limited to 720p and 30 fps. You can change both under Advanced settings.</p>
-            <h2>What if it's slow or runs out of memory?</h2>
-            <p>The speed depends on your device. Files over 500 MB can be slow or run out of memory. A faster encode speed or a lower resolution helps.</p>
-            <p>Got more than one file? Use the <a href="bulkcompress.html">bulk video compressor</a>. You can also <a href="gifmaker.html">turn a video into a GIF</a> or <a href="../kerf/">cut it in Kerf</a> first.</p>
-        </article>
-        <article class="about" lang="pl" data-lang="pl" hidden>
-            <h2>Jak skompresować film do wybranego rozmiaru</h2>
-            <ol>
-                <li>Upuść film albo wybierz go z dysku. Działają pliki MP4, MOV, MKV i WebM do 2 GB.</li>
-                <li>Wybierz 8, 10, 20 lub 50 MB albo wpisz własny rozmiar.</li>
-                <li>Uruchom kompresję i pobierz plik MP4.</li>
-            </ol>
-            <h2>Czy film jest gdzieś wysyłany?</h2>
-            <p>Nie. FFmpeg działa wewnątrz tej strony, więc film zostaje na Twoim urządzeniu.</p>
-            <h2>Czy jakość się pogorszy?</h2>
-            <p>Trochę. Im mniejszy rozmiar i dłuższy film, tym bardziej to widać. Domyślnie film jest ograniczony do 720p i 30 kl./s. Oba limity zmienisz w ustawieniach zaawansowanych.</p>
-            <h2>Co, jeśli trwa to długo lub brakuje pamięci?</h2>
-            <p>Szybkość zależy od Twojego urządzenia. Pliki powyżej 500 MB mogą kompresować się wolno lub zużyć całą pamięć. Pomaga szybsze kodowanie albo niższa rozdzielczość.</p>
-            <p>Masz więcej plików? Użyj <a href="bulkcompress.html">kompresji zbiorczej</a>. Możesz też <a href="gifmaker.html">zamienić wideo na GIF</a> albo najpierw <a href="../kerf/">przyciąć je w Kerfie</a>.</p>
-        </article>
     </main>
 
     <!-- Footer -->

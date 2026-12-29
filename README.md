@@ -34,7 +34,6 @@ Then open http://localhost:8000.
 - `vidcompress/`: video tools. `media-utils.js` holds the shared encoding code, and `engine.js` runs FFmpeg in a worker
 - `kerf/`: the video editor, which shares the engine in `vidcompress/`
 - `fonts/`, `licenses/`: third-party fonts and licence texts
-- `sitemap.xml`, `robots.txt`: for search engines. Add new pages to the sitemap
 - `scripts/update-csp.mjs`: run `node scripts/update-csp.mjs` after changing an inline script, or the page's security policy will block it
 
 ## Licences

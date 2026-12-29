@@ -6,14 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="../translations.js"></script>
 <script src="../i18n.js"></script>
-    <title>gifmaker // Local Video to GIF</title>
-    <meta name="description" content="Trim, crop and resize a clip into a GIF. It runs on your device, so nothing is uploaded.">
+    <title>Video to GIF Converter: Trim, Crop, No Upload — gifmaker</title>
+    <meta name="description" content="Free video to GIF converter that runs in your browser. Trim, crop and resize an MP4, MOV, MKV or WebM clip. Your video is never uploaded.">
     <link rel="canonical" href="https://nezjusz.github.io/vidcompress/gifmaker.html">
     <meta name="theme-color" content="#251a30">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="nezjusz">
     <meta property="og:title" content="gifmaker — turn a video into a GIF">
-    <meta property="og:description" content="Trim, crop and resize a clip into a GIF. It runs on your device, so nothing is uploaded.">
+    <meta property="og:description" content="Free video to GIF converter that runs in your browser. Trim, crop and resize an MP4, MOV, MKV or WebM clip. Your video is never uploaded.">
     <meta property="og:url" content="https://nezjusz.github.io/vidcompress/gifmaker.html">
     <meta property="og:image" content="https://nezjusz.github.io/og/gifmaker.png">
     <meta property="og:image:width" content="1200">
@@ -166,6 +166,7 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-amber-400/30 selection:text-white antialiased overflow-x-hidden">
+<div data-nosnippet style="display:contents">
 <nav class="z-nav" aria-label="nezjusz">
   <a class="z-nav-home" href="../index.html"><img src="../favicon.svg" alt="">nezjusz.</a>
   <a href="../vidcompress/"><img src="../vidcompress/favicon.svg" alt="">Compress</a>
@@ -174,6 +175,7 @@
   <a href="../kerf/"><img src="../kerf/favicon.svg" alt="">Kerf</a>
   <button type="button" class="lang" translate="no" aria-label="Polski / English"><span>PL</span><span>EN</span></button>
 </nav>
+</div>
 
 
 
@@ -189,7 +191,7 @@
             <span class="text-lg font-semibold tracking-tight">gifmaker</span>
         </div>
         <div class="flex items-center gap-3">
-            <div id="loadingStatus" class="status-badge status-init" role="status">
+            <div id="loadingStatus" data-nosnippet class="status-badge status-init" role="status">
                 <span class="dot"></span>
                 Loading engine
             </div>
@@ -203,7 +205,7 @@
             <!-- Step 1: Upload -->
             <div id="uploadView" class="space-y-6">
                 <div class="text-center space-y-2">
-                    <h1 class="text-2xl font-semibold tracking-tight">Turn a clip into a GIF</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight">Convert a video to a GIF</h1>
                     <p class="text-sm" style="color:var(--text-dim)">Converted locally via FFmpeg.wasm — nothing you drop here leaves your browser.</p>
                 </div>
 
@@ -339,6 +341,34 @@
                 </a>
             </div>
         </div>
+
+        <!-- Visible help text, also what search engines index -->
+        <article class="about" data-lang="en">
+            <h2>How to turn a video into a GIF</h2>
+            <ol>
+                <li>Drop in a video, or browse for one. MP4, MOV, MKV and WebM files work, up to 2 GB.</li>
+                <li>Set the start and end time, the width and the frame rate. Crop it if you need to.</li>
+                <li>Press Create GIF, then download it.</li>
+            </ol>
+            <h2>How do I make the GIF smaller?</h2>
+            <p>Use a shorter clip, a smaller width or a lower frame rate. A GIF is often larger than the same clip as a video.</p>
+            <h2>Is my video uploaded?</h2>
+            <p>No. FFmpeg runs inside this page, so the video stays on your device.</p>
+            <p>Need a small video instead? Use the <a href="./">video compressor</a>.</p>
+        </article>
+        <article class="about" lang="pl" data-lang="pl" hidden>
+            <h2>Jak zamienić wideo na GIF</h2>
+            <ol>
+                <li>Upuść film albo wybierz go z dysku. Działają pliki MP4, MOV, MKV i WebM do 2 GB.</li>
+                <li>Ustaw początek i koniec, szerokość oraz liczbę klatek na sekundę. W razie potrzeby wykadruj obraz.</li>
+                <li>Utwórz GIF i pobierz go.</li>
+            </ol>
+            <h2>Jak zmniejszyć rozmiar GIF-a?</h2>
+            <p>Skróć klip, zmniejsz szerokość albo liczbę klatek na sekundę. GIF często zajmuje więcej miejsca niż ten sam klip jako wideo.</p>
+            <h2>Czy film jest gdzieś wysyłany?</h2>
+            <p>Nie. FFmpeg działa wewnątrz tej strony, więc film zostaje na Twoim urządzeniu.</p>
+            <p>Potrzebujesz małego filmu? Użyj <a href="./">kompresji wideo</a>.</p>
+        </article>
     </main>
 
     <footer class="text-center py-6 text-xs mono max-w-xl mx-auto w-full border-t" style="color: var(--text-dim); border-color: var(--line);">

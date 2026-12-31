@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year pop-up card</title>
+<meta name="claude:search" content="A 3D New Year greeting card for 2027. Tap to open it and a paper city, snowy trees and balloon numbers pop up under fireworks; drag to look around. Raspberry, coral and turquoise paper-craft look. Also called an e-card or pop-up card.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3a0b2c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Yeseva+One&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color-scheme:dark;background:linear-gradient(#2a0823,#7c1a45);color:#fff1e0;font:17px/1.5 Figtree,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+main{position:fixed;z-index:1;left:0;right:0;bottom:0;padding:0 24px max(24px,env(safe-area-inset-bottom));text-align:center;pointer-events:none}
+h1{font:400 clamp(32px,5vw,52px)/1.05 "Yeseva One",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+p{margin:0 auto 16px;max-width:36ch;text-wrap:pretty}
+button{pointer-events:auto;min-height:48px;padding:0 26px;border:0;border-radius:24px;background:#37d3c2;color:#2a0823;font:600 17px Figtree,system-ui,sans-serif;cursor:pointer}
+button:hover{background:#7be6da}
+button:focus-visible{outline:3px solid #fff1e0;outline-offset:3px}
+.closed .inside,body:not(.closed) .outside{display:none}
+@media(min-aspect-ratio:5/4){
+  main{right:auto;top:0;width:36%;padding:0 0 0 max(5vw,24px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left}
+  p{margin-inline:0}
+}
+@media(max-height:480px){body{font-size:16px}h1{font-size:32px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="outside"><h1>You&rsquo;ve got a card</h1><p>Tap it to see what&rsquo;s inside.</p></div>
+  <!-- Edit your message here -->
+  <div class="inside" aria-live="polite"><h1>Happy New Year!</h1><p>Here&rsquo;s to good friends, late nights and everything waiting for us in 2027.</p></div>
+  <button id="toggle" hidden>Open card</button>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const start = () => {
+  const T = THREE, W = 3.7, H = 3.4, GAP = .16;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const button = document.getElementById('toggle');
+  const renderer = new T.WebGLRenderer({antialias: true, powerPreference: 'low-power'});
+  let dpr = Math.min(devicePixelRatio, 2);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false; // shadows only change while the card folds
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.prepend(canvas);
+
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, .1, 60);
+  const paint = (w, h, draw) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+  };
+  const fade = (g, h, ...stops) => {
+    const f = g.createLinearGradient(0, 0, 0, h);
+    stops.forEach((s, i) => f.addColorStop(i / (stops.length - 1), s)); return f;
+  };
+  scene.background = paint(4, 256, (g, w, h) => { g.fillStyle = fade(g, h, '#2a0823', '#4d0f35', '#7c1a45'); g.fillRect(0, 0, w, h); });
+  scene.add(new T.HemisphereLight('#fff6f0', '#d98a9c', .72));
+  const sun = new T.DirectionalLight('#fff0dc', .5);
+  sun.position.set(-3.5, 7, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {left: -5, right: 5, top: 5, bottom: -5, far: 18});
+  sun.shadow.normalBias = .03; scene.add(sun);
+  const table = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({opacity: .32}));
+  table.rotation.x = -Math.PI / 2; table.position.y = -.04; table.receiveShadow = true; scene.add(table);
+
+  // The card: two panels sharing a fold
+  const paper = color => new T.MeshLambertMaterial({color});
+  const cream = paper('#fff1e0'), snow = paper('#fff4f1');
+  const burst = (g, x, y, r, n, color) => {
+    g.strokeStyle = g.fillStyle = color; g.lineWidth = 5; g.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, k = i % 2 ? .72 : 1, c = Math.cos(a), s = Math.sin(a);
+      g.beginPath(); g.moveTo(x + c * r * .25, y + s * r * .25); g.lineTo(x + c * r * k * .85, y + s * r * k * .85); g.stroke();
+      g.beginPath(); g.arc(x + c * r * k, y + s * r * k, 7, 0, 7); g.fill();
+    }
+  };
+  const drawCover = (g, w, h) => {
+    g.fillStyle = '#ff6658'; g.fillRect(0, 0, w, h);
+    burst(g, w * .5, h * .33, 220, 28, '#fff1e0'); burst(g, w * .16, h * .17, 105, 18, '#ffc2cb');
+    burst(g, w * .86, h * .2, 120, 18, '#8c1748'); burst(g, w * .87, h * .53, 75, 14, '#ffc2cb'); burst(g, w * .12, h * .53, 85, 14, '#8c1748');
+    g.fillStyle = '#fff1e0'; g.textAlign = 'center'; g.font = '122px "Yeseva One",Georgia,serif';
+    g.fillText('Happy', w / 2, h * .735); g.fillText('New Year', w / 2, h * .895);
+    g.strokeStyle = '#fff1e0'; g.lineWidth = 5; g.strokeRect(28, 28, w - 56, h - 56);
+  };
+  const cover = paint(836, 768, drawCover);
+  document.fonts.load('122px "Yeseva One"').then(() => { drawCover(cover.image.getContext('2d'), 836, 768); cover.needsUpdate = true; draw(); }).catch(() => {});
+  const sky = paint(836, 768, (g, w, h) => {
+    g.fillStyle = fade(g, h, '#5c1244', '#b32a5c', '#ff7a66', '#ffc09a'); g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffe9d2';
+    for (let i = 0; i < 70; i++) { g.beginPath(); g.arc(i * 379 % w, i * 211 % (h * .5), 1.5 + i % 3, 0, 7); g.fill(); }
+    g.beginPath(); g.arc(w * .77, h * .2, 62, 0, 7); g.fill();
+  });
+  const panel = (front, back) => {
+    const geo = new T.BoxGeometry(W, H, .05); geo.translate(0, H / 2, 0);
+    const m = new T.Mesh(geo, [cream, cream, cream, cream, front, back]);
+    m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+  };
+  panel(new T.MeshLambertMaterial({map: sky}), cream);
+  const lid = panel(new T.MeshLambertMaterial({map: cover}), snow);
+  lid.position.z = GAP;
+
+  // Pop-up layers stay upright, glued to the floor at distance d from the fold
+  const layers = [];
+  const layer = (d, tall) => {
+    console.assert(d + tall < H, 'layer would stick out of the closed card', d);
+    const g = new T.Group(); g.userData.d = d; layers.push(g); scene.add(g); return g;
+  };
+  const cut = (g, mat, pts, z = 0, depth = .06) => {
+    const m = new T.Mesh(new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p))), {depth, bevelEnabled: false}), mat);
+    m.position.z = z; m.castShadow = m.receiveShadow = true; g.add(m);
+  };
+  const lit = new T.MeshBasicMaterial({color: '#ffe2a0'}), pane = new T.PlaneGeometry(1, 1);
+  const windows = (g, list) => {
+    const m = new T.InstancedMesh(pane, lit, list.length), o = new T.Object3D();
+    list.forEach(([x, y, w, h], i) => { o.position.set(x, y, .068); o.scale.set(w, h, 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    g.add(m);
+  };
+
+  const city = layer(.55, 2.6), cityLit = [], towers = [paper('#a3245a'), paper('#8a1a50'), paper('#bd3263')];
+  [[-1.7,.42,1.35],[-1.26,.4,1.95],[-.84,.46,1.5],[-.36,.4,2.2],[.06,.5,1.7],[.58,.4,2.05],[1,.36,1.45],[1.38,.36,1.8]].forEach(([x, w, h], i) => {
+    const m = x + w / 2, top = i % 3 === 1 ? [[x + w, h], [m + .03, h + .22], [m, h + .4], [m - .03, h + .22], [x, h]] : [[x + w, h], [x + w * .75, h], [x + w * .75, h + .1], [x + w * .25, h + .1], [x + w * .25, h], [x, h]];
+    cut(city, towers[i % 3], [[x, 0], [x + w, 0], ...top]);
+    for (let y = .5; y < h - .1; y += .17) for (let k = 0; k < 3; k++) if ((i * 5 + k * 7 + Math.round(y * 20)) % 4) cityLit.push([x + w * (.24 + k * .26), y, .05, .085]);
+  });
+  windows(city, cityLit);
+
+  const homes = layer(1.15, 1.6), homeLit = [], walls = [paper('#ff8a75'), paper('#ffb4bd'), paper('#e84a62')];
+  [[-1.72,.68,.75],[-1,.62,.95],[-.34,.7,.7],[.4,.6,.98],[1.04,.68,.78]].forEach(([x, w, h], i) => {
+    const m = x + w / 2, r = .4;
+    cut(homes, walls[i % 3], [[x, 0], [x + w, 0], [x + w, h], [m, h + r], [x, h]]);
+    cut(homes, snow, [[x - .05, h - .05], [m, h + r - .06], [x + w + .05, h - .05], [x + w + .05, h + .05], [m, h + r + .08], [x - .05, h + .05]], .03, .09);
+    for (const y of [h - .12, h - .4]) for (const k of [.3, .7]) homeLit.push([x + w * k, y, .13, .16]);
+  });
+  windows(homes, homeLit);
+
+  // Balloon digits: tubes shaded by a painted highlight, so no reflections to compute
+  const foil = new T.MeshMatcapMaterial({matcap: paint(256, 256, (g, w) => {
+    const f = g.createRadialGradient(92, 78, 4, 128, 128, 132);
+    [[0, '#ffffff'], [.14, '#c9fff6'], [.4, '#3fd9c8'], [.72, '#128a8c'], [.9, '#0c5a68'], [1, '#7fe9dd']].forEach(s => f.addColorStop(...s));
+    g.fillStyle = f; g.fillRect(0, 0, w, w);
+  })});
+  const digits = layer(1.75, 1.6), R = .135, balls = [], ball = new T.SphereGeometry(R, 20, 14);
+  const tube = (g, pts, closed) => {
+    const v = pts.map(p => new T.Vector3(...p, 0));
+    const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(v, !!closed), v.length > 2 ? 48 : 1, R, 14, !!closed), foil);
+    m.castShadow = true; g.add(m);
+    if (!closed) for (const p of [v[0], v[v.length - 1]]) { const b = new T.Mesh(ball, foil); b.position.copy(p); g.add(b); }
+  };
+  const two = g => { tube(g, [[-.24,.72],[-.17,.92],[.02,1],[.21,.9],[.24,.7],[.12,.47],[-.08,.24],[-.25,0]]); tube(g, [[-.25,0],[.26,0]]); };
+  const zero = g => tube(g, Array.from({length: 12}, (_, i) => { const a = i * Math.PI / 6; return [Math.cos(a) * .25, .5 + Math.sin(a) * .5]; }), true);
+  const seven = g => { tube(g, [[-.25,1],[.25,1]]); tube(g, [[.25,1],[.08,.55],[-.06,0]]); };
+  const thread = new T.CylinderGeometry(.008, .008, .5, 5);
+  [two, zero, two, seven].forEach((make, i) => {
+    const g = new T.Group(); g.position.set(-1.2 + i * .8, .42, 0); make(g);
+    const s = new T.Mesh(thread, cream); s.position.y = -.24; g.add(s);
+    digits.add(g); balls.push(g);
+  });
+
+  const wood = layer(2.5, .85), pine = [paper('#0f8a86'), paper('#0b6b70')];
+  cut(wood, snow, [[-1.8, 0], [1.8, 0], [1.8, .2], [1.4, .24], [.9, .13], [.3, .09], [-.3, .09], [-.9, .13], [-1.4, .24], [-1.8, .2]]);
+  [[-1.55,.8],[-1.17,.6],[1.2,.62],[1.56,.82]].forEach(([x, h], i) => {
+    for (let k = 0; k < 3; k++) {
+      const y = .08 + k * h * .24, w = .23 - k * .05, t = y + h * .42;
+      cut(wood, pine[i % 2], [[x - w, y], [x + w, y], [x, t]], -.05 - k * .015);
+      cut(wood, snow, [[x - w * .38, t - h * .16], [x, t - h * .19], [x + w * .38, t - h * .16], [x, t]], -.04 - k * .015, .066);
+    }
+  });
+
+  // Fireworks and snow run entirely on the GPU, one draw call each
+  const time = {value: 1.3}, shown = {value: 0}, px = {value: 1};
+  const points = (n, fill, vertex, blending) => {
+    const a = new Float32Array(n * 4), geo = new T.BufferGeometry();
+    for (let i = 0; i < n; i++) a.set(fill(i), i * 4);
+    geo.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
+    geo.setAttribute('a', new T.BufferAttribute(a, 4));
+    const p = new T.Points(geo, new T.ShaderMaterial({
+      uniforms: {time, shown, px}, transparent: true, depthWrite: false, blending,
+      vertexShader: `uniform float time,shown,px;attribute vec4 a;varying vec4 c;
+        float h(float n){return fract(sin(n*91.7)*4375.5);}
+        void main(){vec3 p;float s;${vertex}
+        vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=s*px/-m.z;}`,
+      fragmentShader: `precision mediump float;varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb,c.a*smoothstep(1.,.15,d));}`
+    }));
+    p.frustumCulled = false; scene.add(p);
+  };
+  const BURSTS = 6, RAYS = 80, TRAIL = 3;
+  points(BURSTS * RAYS * TRAIL, i => {
+    const ray = Math.floor(i / TRAIL) % RAYS, y = 1 - 2 * (ray + .5) / RAYS, r = Math.sqrt(1 - y * y), q = ray * 2.39996;
+    return [Math.cos(q) * r, y, Math.sin(q) * r, Math.floor(i / TRAIL / RAYS) + (i % TRAIL) * .1];
+  }, `float b=floor(a.w),lag=fract(a.w),k=time/3.8+b/${BURSTS}.,n=floor(k)+b*17.,q=max(0.,fract(k)-lag*.12);
+      vec3 o=vec3((h(n)-.5)*4.2,3.5+h(n+3.)*1.3,-.5+h(n+5.)*1.2);
+      p=o+a.xyz*(.65+h(n+7.)*.55)*(1.-exp(-5.*q));p.y-=q*q*.7;
+      float g=h(n+9.);vec3 col=g<.3?vec3(1.,.45,.4):g<.55?vec3(.3,.95,.85):g<.8?vec3(1.,.85,.6):vec3(1.,.6,.75);
+      c=vec4(mix(vec3(1.),col,smoothstep(0.,.15,q)),shown*(1.-smoothstep(.45,.95,q))*(1.-lag*2.5));s=.05*(1.-lag);`, T.AdditiveBlending);
+  points(140, () => [Math.random(), Math.random(), Math.random(), Math.random()],
+    `p=vec3((a.x-.5)*9.+sin(time*.6+a.w*30.)*.2,mod(a.y*6.-time*(.2+a.w*.2),6.),a.z*6.-2.);
+      c=vec4(1.,.94,.92,.7*smoothstep(0.,.5,p.y));s=.025+a.w*.025;`, T.NormalBlending);
+
+  // Pose, camera, input
+  let open = 0, goal = 0, yaw = -.28, pitch = .2, yawTo = yaw, pitchTo = pitch, wide = false, aspect = 1;
+  const lerp = T.MathUtils.lerp;
+  const fold = () => {
+    const e = open * open * (3 - 2 * open), a = e * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+    lid.rotation.x = a;
+    layers.forEach((g, i) => {
+      g.position.set(0, g.userData.d * c + .03 * s, g.userData.d * s + (.04 + i * .022) * c);
+      g.scale.z = lerp(.06, 1, s);
+    });
+    shown.value = T.MathUtils.smoothstep(open, .7, 1);
+    renderer.shadowMap.needsUpdate = true;
+  };
+  const draw = () => {
+    const tan = Math.tan(camera.fov * Math.PI / 360) * 2, e = open * open * (3 - 2 * open);
+    const dist = Math.max(lerp(4.6, 6.3, e) / (tan * (wide ? .92 : .7)), lerp(4.7, 5.7, e) / (tan * aspect * (wide ? .62 : 1))) + e * 1.2;
+    const y = lerp(1.7, 1.9, e), z = lerp(0, .9, e), tilt = pitch + e * .2;
+    camera.position.set(Math.sin(yaw) * Math.cos(tilt) * dist, y + Math.sin(tilt) * dist, z + Math.cos(yaw) * Math.cos(tilt) * dist);
+    camera.lookAt(0, y, z);
+    renderer.render(scene, camera);
+  };
+  const resize = () => {
+    const w = innerWidth, h = innerHeight;
+    if (!w || !h) return;
+    aspect = w / h; wide = aspect >= 1.25; camera.aspect = aspect;
+    camera.setViewOffset(w, h, wide ? -w * .17 : 0, wide ? 0 : h * .1, w, h);
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    px.value = h * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
+    draw();
+  };
+  const toggle = () => {
+    goal = 1 - goal;
+    document.body.classList.toggle('closed', !goal);
+    button.textContent = goal ? 'Close card' : 'Open card';
+    if (calm) { open = goal; fold(); draw(); }
+  };
+  button.onclick = toggle;
+  let drag = null;
+  canvas.onpointerdown = e => { if (!e.isPrimary) return; drag = {x: e.clientX, y: e.clientY, far: 0}; canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointermove = e => {
+    if (!drag || !e.isPrimary) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.far += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
+    yawTo = T.MathUtils.clamp(yawTo - dx * .006, -1.1, 1.1); pitchTo = T.MathUtils.clamp(pitchTo + dy * .004, .02, .8);
+    if (calm) { yaw = yawTo; pitch = pitchTo; draw(); }
+  };
+  canvas.onpointerup = () => { if (drag && drag.far < 10) toggle(); drag = null; };
+  canvas.onpointercancel = () => { drag = null; };
+  addEventListener('resize', resize);
+
+  let last = 0, slow = 0;
+  const tick = now => {
+    requestAnimationFrame(tick);
+    const ms = now - last;
+    if (ms < 14) return; // about 60 fps is plenty on 120 Hz screens
+    last = now;
+    const dt = Math.min(ms, 250) / 1000;
+    // Drop resolution if this device can't keep up
+    if (ms < 1000) slow = slow * .97 + Math.min(ms, 100) * .03;
+    if (slow > 24 && dpr > .8) { dpr = Math.max(.75, dpr * .8); slow = 14; resize(); }
+    time.value += dt;
+    if (open !== goal) { open = goal > open ? Math.min(1, open + dt / 1.7) : Math.max(0, open - dt / 1.1); fold(); }
+    yaw += (yawTo + (drag ? 0 : Math.sin(time.value * .5) * .07) - yaw) * Math.min(1, dt * 7);
+    pitch += (pitchTo - pitch) * Math.min(1, dt * 7);
+    balls.forEach((b, i) => { b.rotation.z = Math.sin(time.value * 1.3 + i * 1.7) * .045 * open; });
+    draw();
+  };
+  document.body.classList.add('closed'); button.hidden = false;
+  fold(); resize();
+  if (!calm) requestAnimationFrame(tick);
+};
+// Without WebGL or the library, the written greeting still shows
+try { start(); } catch (e) { console.error(e); document.querySelector('canvas')?.remove(); document.body.classList.remove('closed'); document.getElementById('toggle').hidden = true; }
+}
+</script>
+</body>
+</html>
